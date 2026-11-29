@@ -6,7 +6,7 @@ from pathlib import Path
 
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import CommandStart, Command
-from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton, BotCommand
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.memory import MemoryStorage
@@ -37,6 +37,9 @@ APPLICATIONS_FILE = DATA_DIR / "applications.json"
 USERS_FILE = DATA_DIR / "users.json"
 SETTINGS_FILE = DATA_DIR / "settings.json"
 BANS_FILE = DATA_DIR / "bans.json"
+COOLDOWNS_FILE = DATA_DIR / "cooldowns.json"
+
+COOLDOWN_HOURS = 2
 
 GOS_ORGS = [
     "Правительство",
@@ -117,6 +120,42 @@ def save_bans(data):
     save_json(BANS_FILE, data)
 
 
+def get_cooldowns():
+    return load_json(COOLDOWNS_FILE, {})
+
+
+def save_cooldowns(data):
+    save_json(COOLDOWNS_FILE, data)
+
+
+def get_cooldown_key(user_id: int, position: str, org: str | None = None) -> str:
+    if position == "leader" and org:
+        return f"{user_id}:leader:{org}"
+    return f"{user_id}:{position}"
+
+
+def check_cooldown(user_id: int, position: str, org: str | None = None) -> tuple[bool, int]:
+    """Возвращает (можно_подавать, секунд_осталось)"""
+    cooldowns = get_cooldowns()
+    key = get_cooldown_key(user_id, position, org)
+    last = cooldowns.get(key)
+    if not last:
+        return True, 0
+    last_dt = datetime.fromisoformat(last)
+    elapsed = datetime.now() - last_dt
+    if elapsed >= timedelta(hours=COOLDOWN_HOURS):
+        return True, 0
+    remaining = timedelta(hours=COOLDOWN_HOURS) - elapsed
+    return False, int(remaining.total_seconds())
+
+
+def set_cooldown(user_id: int, position: str, org: str | None = None):
+    cooldowns = get_cooldowns()
+    key = get_cooldown_key(user_id, position, org)
+    cooldowns[key] = datetime.now().isoformat()
+    save_cooldowns(cooldowns)
+
+
 def is_banned(user_id: int) -> bool:
     bans = get_bans()
     ban = bans.get(str(user_id))
@@ -163,9 +202,14 @@ class AdminStates(StatesGroup):
 # ==================== КЛАВИАТУРЫ ====================
 def get_main_keyboard(is_admin: bool = False) -> InlineKeyboardMarkup:
     buttons = [
-        [InlineKeyboardButton(text="👑 Лидер", callback_data="apply_leader")],
-        [InlineKeyboardButton(text="🛡 Администратор", callback_data="apply_admin")],
-        [InlineKeyboardButton(text="📸 Медиа-админ", callback_data="apply_media")],
+        [
+            InlineKeyboardButton(text="👑 Лидер", callback_data="apply_leader"),
+            InlineKeyboardButton(text="🛡 Администратор", callback_data="apply_admin"),
+        ],
+        [
+            InlineKeyboardButton(text="📸 Медиа-админ", callback_data="apply_media"),
+            InlineKeyboardButton(text="📊 Статус заявок", callback_data="view_open_status"),
+        ],
     ]
     if is_admin:
         buttons.append([InlineKeyboardButton(text="⚙️ Панель управления", callback_data="admin_panel")])
@@ -200,8 +244,8 @@ def get_form_back_keyboard(back_data: str) -> InlineKeyboardMarkup:
 
 def get_admin_panel_keyboard() -> InlineKeyboardMarkup:
     settings = get_settings()
-    admin_status = "✅ Открыт" if settings.get("admin") else "❌ Закрыт"
-    media_status = "✅ Открыт" if settings.get("media") else "❌ Закрыт"
+    admin_status = "🟢 Открыт" if settings.get("admin") else "🔴 Закрыт"
+    media_status = "🟢 Открыт" if settings.get("media") else "🔴 Закрыт"
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="📋 Заявки на Лидера", callback_data="admin_view_leader")],
         [InlineKeyboardButton(text="📋 Заявки на Администратора", callback_data="view_apps_admin")],
@@ -222,11 +266,11 @@ def get_leader_toggle_keyboard() -> InlineKeyboardMarkup:
     leader_settings = settings.get("leader", {})
     buttons = [[InlineKeyboardButton(text="🏛 Государственные структуры ⬇️", callback_data="ignore")]]
     for org in GOS_ORGS:
-        status = "✅" if leader_settings.get(org) else "❌"
+        status = "🟢" if leader_settings.get(org) else "🔴"
         buttons.append([InlineKeyboardButton(text=f"{status} {org}", callback_data=f"toggle_leader_org:{org}")])
     buttons.append([InlineKeyboardButton(text="🔫 ОПГ ⬇️", callback_data="ignore")])
     for org in OPG_ORGS:
-        status = "✅" if leader_settings.get(org) else "❌"
+        status = "🟢" if leader_settings.get(org) else "🔴"
         buttons.append([InlineKeyboardButton(text=f"{status} {org}", callback_data=f"toggle_leader_org:{org}")])
     buttons.append([InlineKeyboardButton(text="◀️ Назад в панель", callback_data="admin_panel")])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
@@ -244,13 +288,20 @@ def get_admin_leader_view_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
-def get_app_action_keyboard(app_id: str, position: str) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(inline_keyboard=[
+def get_app_action_keyboard(app_id: str, position: str, user_id: int | None = None, username: str | None = None) -> InlineKeyboardMarkup:
+    buttons = [
         [
             InlineKeyboardButton(text="✅ Одобрить", callback_data=f"approve:{position}:{app_id}"),
             InlineKeyboardButton(text="❌ Отказать", callback_data=f"reject:{position}:{app_id}"),
         ]
-    ])
+    ]
+    # Кнопка написать игроку
+    if username:
+        buttons.append([InlineKeyboardButton(text="✉️ Написать игроку", url=f"https://t.me/{username}")])
+    elif user_id:
+        buttons.append([InlineKeyboardButton(text="✉️ Написать игроку", url=f"tg://user?id={user_id}")])
+    buttons.append([InlineKeyboardButton(text="📋 Шаблон сообщения", callback_data=f"template:{position}:{app_id}")])
+    return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
 # ==================== ТЕКСТЫ ====================
@@ -373,6 +424,32 @@ def get_form_text(position: str) -> str:
     return "<b>Форма не найдена</b>"
 
 
+
+def get_open_status_text() -> str:
+    settings = get_settings()
+    admin_status = "🟢 Открыто" if settings.get("admin") else "🔴 Закрыто"
+    media_status = "🟢 Открыто" if settings.get("media") else "🔴 Закрыто"
+    leader = settings.get("leader", {})
+
+    lines = []
+    lines.append("<blockquote><b>Заявления на пост Администратора — " + admin_status + "\n"
+                 "Заявления на пост Медиа-администратора — " + media_status + "</b></blockquote>\n")
+
+    lines.append("<blockquote><b>Государственные организации:</b>\n")
+    for org in GOS_ORGS:
+        st = "🟢 Открыто" if leader.get(org) else "🔴 Закрыто"
+        lines.append(f"<b>{org} — {st}</b>\n")
+    lines.append("</blockquote>\n")
+
+    lines.append("<blockquote><b>ОПГ:</b>\n")
+    for org in OPG_ORGS:
+        st = "🟢 Открыто" if leader.get(org) else "🔴 Закрыто"
+        lines.append(f"<b>{org} — {st}</b>\n")
+    lines.append("</blockquote>")
+
+    return "".join(lines)
+
+
 CLOSED_TEXT = (
     "<b>К сожалению, на данный пост заявки на данный момент закрыты.</b>\n"
     "<b>Мы сообщим при открытии набора.</b>"
@@ -422,6 +499,17 @@ async def back_to_main(callback: CallbackQuery, state: FSMContext):
     full_name = user.full_name or user.username or "Игрок"
     is_admin = user.id == ADMIN_ID
     await callback.message.edit_text(get_start_text(full_name), reply_markup=get_main_keyboard(is_admin))
+    await callback.answer()
+
+
+
+@dp.callback_query(F.data == "view_open_status")
+async def view_open_status(callback: CallbackQuery):
+    text_msg = get_open_status_text()
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="◀️ Назад", callback_data="back_to_main")]
+    ])
+    await callback.message.edit_text(text_msg, reply_markup=kb)
     await callback.answer()
 
 
@@ -532,6 +620,32 @@ async def process_application(message: Message, state: FSMContext):
     data = await state.get_data()
     position = data.get("position", "admin")
     org = data.get("org")
+
+    # Проверка КД (2 часа на один и тот же пост/организацию)
+    can_apply, remaining_sec = check_cooldown(user.id, position, org)
+    if not can_apply:
+        hours = remaining_sec // 3600
+        minutes = (remaining_sec % 3600) // 60
+        if hours > 0:
+            time_str = f"{hours} ч. {minutes} мин."
+        else:
+            time_str = f"{minutes} мин."
+        if position == "leader" and org:
+            pos_label = f"Лидера ({org})"
+        else:
+            pos_label = {
+                "admin": "Администратора",
+                "media": "Медиа-админа",
+                "leader": "Лидера"
+            }.get(position, position)
+        await message.answer(
+            f"<b>⏳ Вы уже подавали заявку на {pos_label}.</b>\n"
+            f"<b>Повторная подача будет доступна через {time_str}.</b>\n\n"
+            f"<b>На другие посты/организации можно подавать без ограничений.</b>"
+        )
+        await state.clear()
+        return
+
     apps = get_applications()
     app_id = f"{user.id}_{int(datetime.now().timestamp())}"
     application = {
@@ -548,6 +662,7 @@ async def process_application(message: Message, state: FSMContext):
         apps[position] = []
     apps[position].append(application)
     save_applications(apps)
+    set_cooldown(user.id, position, org)
     await message.answer(SUCCESS_TEXT)
     await state.clear()
 
@@ -565,7 +680,7 @@ async def process_application(message: Message, state: FSMContext):
         f"<b>{message.text}</b>"
     )
     try:
-        await bot.send_message(ADMIN_ID, notify, reply_markup=get_app_action_keyboard(app_id, position))
+        await bot.send_message(ADMIN_ID, notify, reply_markup=get_app_action_keyboard(app_id, position, user.id, user.username))
     except Exception as e:
         logger.error(f"Не удалось уведомить админа: {e}")
 
@@ -629,7 +744,7 @@ async def view_leader_org(callback: CallbackQuery):
             f"<b>Дата:</b> {app.get('date', '—')[:19].replace('T', ' ')}\n\n"
             f"<b>Текст заявления:</b>\n<b>{app['text']}</b>"
         )
-        await callback.message.answer(text, reply_markup=get_app_action_keyboard(app["id"], "leader"))
+        await callback.message.answer(text, reply_markup=get_app_action_keyboard(app["id"], "leader", app.get("user_id"), app.get("username")))
     await callback.answer()
 
 
@@ -654,7 +769,7 @@ async def view_apps_leader_all(callback: CallbackQuery):
             f"<b>Дата:</b> {app.get('date', '—')[:19].replace('T', ' ')}\n\n"
             f"<b>Текст заявления:</b>\n<b>{app['text']}</b>"
         )
-        await callback.message.answer(text, reply_markup=get_app_action_keyboard(app["id"], "leader"))
+        await callback.message.answer(text, reply_markup=get_app_action_keyboard(app["id"], "leader", app.get("user_id"), app.get("username")))
     await callback.answer()
 
 
@@ -679,7 +794,7 @@ async def view_apps_simple(callback: CallbackQuery):
             f"<b>Дата:</b> {app.get('date', '—')[:19].replace('T', ' ')}\n\n"
             f"<b>Текст заявления:</b>\n<b>{app['text']}</b>"
         )
-        await callback.message.answer(text, reply_markup=get_app_action_keyboard(app["id"], position))
+        await callback.message.answer(text, reply_markup=get_app_action_keyboard(app["id"], position, app.get("user_id"), app.get("username")))
     await callback.answer()
 
 
@@ -731,6 +846,39 @@ async def process_decision(callback: CallbackQuery):
     except Exception:
         await callback.message.answer(admin_note)
     await callback.answer("Готово!")
+
+
+
+@dp.callback_query(F.data.startswith("template:"))
+async def send_template(callback: CallbackQuery):
+    if callback.from_user.id != ADMIN_ID:
+        await callback.answer("Нет доступа.", show_alert=True)
+        return
+    parts = callback.data.split(":")
+    position = parts[1]
+    app_id = parts[2]
+    apps = get_applications()
+    app = next((a for a in apps.get(position, []) if a["id"] == app_id), None)
+    if not app:
+        await callback.answer("Заявка не найдена", show_alert=True)
+        return
+    org = app.get("org")
+    if position == "leader" and org:
+        pos_name = f"Лидера ({org})"
+    else:
+        pos_name = {"admin": "Администратора", "media": "Медиа-админа", "leader": "Лидера"}.get(position, position)
+
+    template_text = (
+        f"Привет, ты прошёл отбор на пост {pos_name}.\n"
+        f"Заходи пока что в эту группу — (ссылка будет позже).\n"
+        f"Дату и время обзвона сообщу скоро."
+    )
+    await callback.message.answer(
+        f"<b>📋 Шаблон сообщения для игрока:</b>\n\n"
+        f"<code>{template_text}</code>\n\n"
+        f"<i>Нажми на текст, чтобы скопировать, затем открой чат с игроком кнопкой «Написать игроку».</i>"
+    )
+    await callback.answer()
 
 
 @dp.callback_query(F.data == "toggle_admin")
@@ -913,6 +1061,11 @@ async def unban_username_received(message: Message, state: FSMContext):
 
 async def main():
     logger.info("Бот Sakura Mobile запускается...")
+    # Кнопка меню (три полоски) рядом с полем ввода
+    await bot.set_my_commands([
+        BotCommand(command="start", description="Главное меню / Начать"),
+        BotCommand(command="cancel", description="Отменить текущее действие"),
+    ])
     await dp.start_polling(bot)
 
 
