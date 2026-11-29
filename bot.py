@@ -217,14 +217,16 @@ def get_main_keyboard(is_admin: bool = False) -> InlineKeyboardMarkup:
 
 
 def get_leader_orgs_keyboard() -> InlineKeyboardMarkup:
-    buttons = [
-        [InlineKeyboardButton(text="🏛 Государственные структуры ⬇️", callback_data="ignore")]
-    ]
-    for org in GOS_ORGS:
-        buttons.append([InlineKeyboardButton(text=org, callback_data=f"leader_org:{org}")])
-    buttons.append([InlineKeyboardButton(text="🔫 ОПГ ⬇️", callback_data="ignore")])
-    for org in OPG_ORGS:
-        buttons.append([InlineKeyboardButton(text=org, callback_data=f"leader_org:{org}")])
+    buttons = []
+    all_orgs = GOS_ORGS + OPG_ORGS
+    row = []
+    for org in all_orgs:
+        row.append(InlineKeyboardButton(text=org, callback_data=f"leader_org:{org}"))
+        if len(row) == 2:
+            buttons.append(row)
+            row = []
+    if row:
+        buttons.append(row)
     buttons.append([InlineKeyboardButton(text="◀️ Назад", callback_data="back_to_main")])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
@@ -244,8 +246,8 @@ def get_form_back_keyboard(back_data: str) -> InlineKeyboardMarkup:
 
 def get_admin_panel_keyboard() -> InlineKeyboardMarkup:
     settings = get_settings()
-    admin_status = "Открыт" if settings.get("admin") else "Закрыт"
-    media_status = "Открыт" if settings.get("media") else "Закрыт"
+    admin_status = "Открыто" if settings.get("admin") else "Закрыто"
+    media_status = "Открыто" if settings.get("media") else "Закрыто"
     return InlineKeyboardMarkup(inline_keyboard=[
         [
             InlineKeyboardButton(text="📋 Заявки Лидер", callback_data="admin_view_leader"),
@@ -270,26 +272,35 @@ def get_admin_panel_keyboard() -> InlineKeyboardMarkup:
 def get_leader_toggle_keyboard() -> InlineKeyboardMarkup:
     settings = get_settings()
     leader_settings = settings.get("leader", {})
-    buttons = [[InlineKeyboardButton(text="🏛 Государственные структуры ⬇️", callback_data="ignore")]]
-    for org in GOS_ORGS:
+    buttons = []
+    # Все организации в 2 ряда
+    all_orgs = GOS_ORGS + OPG_ORGS
+    row = []
+    for org in all_orgs:
         status = "🟢" if leader_settings.get(org) else "🔴"
-        buttons.append([InlineKeyboardButton(text=f"{status} {org}", callback_data=f"toggle_leader_org:{org}")])
-    buttons.append([InlineKeyboardButton(text="🔫 ОПГ ⬇️", callback_data="ignore")])
-    for org in OPG_ORGS:
-        status = "🟢" if leader_settings.get(org) else "🔴"
-        buttons.append([InlineKeyboardButton(text=f"{status} {org}", callback_data=f"toggle_leader_org:{org}")])
+        row.append(InlineKeyboardButton(text=f"{status} {org}", callback_data=f"toggle_leader_org:{org}"))
+        if len(row) == 2:
+            buttons.append(row)
+            row = []
+    if row:
+        buttons.append(row)
     buttons.append([InlineKeyboardButton(text="◀️ Назад в панель", callback_data="admin_panel")])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
+
 def get_admin_leader_view_keyboard() -> InlineKeyboardMarkup:
-    buttons = [[InlineKeyboardButton(text="🏛 Государственные структуры ⬇️", callback_data="ignore")]]
-    for org in GOS_ORGS:
-        buttons.append([InlineKeyboardButton(text=org, callback_data=f"view_leader_org:{org}")])
-    buttons.append([InlineKeyboardButton(text="🔫 ОПГ ⬇️", callback_data="ignore")])
-    for org in OPG_ORGS:
-        buttons.append([InlineKeyboardButton(text=org, callback_data=f"view_leader_org:{org}")])
-    buttons.append([InlineKeyboardButton(text="📋 Посмотреть ВСЕ заявки на Лидера", callback_data="view_apps_leader_all")])
+    buttons = []
+    all_orgs = GOS_ORGS + OPG_ORGS
+    row = []
+    for org in all_orgs:
+        row.append(InlineKeyboardButton(text=org, callback_data=f"view_leader_org:{org}"))
+        if len(row) == 2:
+            buttons.append(row)
+            row = []
+    if row:
+        buttons.append(row)
+    buttons.append([InlineKeyboardButton(text="📋 Все заявки на Лидера", callback_data="view_apps_leader_all")])
     buttons.append([InlineKeyboardButton(text="◀️ Назад", callback_data="admin_panel")])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
