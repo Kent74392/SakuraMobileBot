@@ -40,8 +40,8 @@ BANS_FILE = DATA_DIR / "bans.json"
 
 GOS_ORGS = [
     "Правительство",
-    "Министерство внутренних дел",
-    "Федеральная служба безопасности",
+    "МВД",
+    "ФСБ",
     "Городская больница",
     "Армия России",
     "ГТРК Ритм",
@@ -94,9 +94,14 @@ def get_settings():
         "leader": {org: False for org in ALL_LEADER_ORGS}
     }
     data = load_json(SETTINGS_FILE, default)
-    # Миграция если старый формат
+    # Миграция / дополнение
     if "leader" not in data or not isinstance(data.get("leader"), dict):
         data["leader"] = {org: False for org in ALL_LEADER_ORGS}
+    else:
+        # Добавляем новые организации если их нет
+        for org in ALL_LEADER_ORGS:
+            if org not in data["leader"]:
+                data["leader"][org] = False
     return data
 
 
@@ -204,7 +209,7 @@ def get_admin_panel_keyboard() -> InlineKeyboardMarkup:
         [InlineKeyboardButton(text="──────────────", callback_data="ignore")],
         [InlineKeyboardButton(text=f"Админка: {admin_status}", callback_data="toggle_admin")],
         [InlineKeyboardButton(text=f"Медиа: {media_status}", callback_data="toggle_media")],
-        [InlineKeyboardButton(text="👑 Управление набором Лидеров", callback_data="admin_leader_toggle_menu")],
+        [InlineKeyboardButton(text="👑 Набор Лидеров (открыть/закрыть)", callback_data="admin_leader_toggle_menu")],
         [InlineKeyboardButton(text="──────────────", callback_data="ignore")],
         [InlineKeyboardButton(text="🚫 Забанить", callback_data="ban_user")],
         [InlineKeyboardButton(text="✅ Разбанить", callback_data="unban_user")],
