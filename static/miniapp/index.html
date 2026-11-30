@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Sakura Mobile</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #0f0f12);
+      --text: var(--tg-theme-text-color, #fff);
+      --hint: var(--tg-theme-hint-color, #8a8a8e);
+      --btn: var(--tg-theme-button-color, #e91e8c);
+      --btn-text: var(--tg-theme-button-text-color, #fff);
+      --sec: var(--tg-theme-secondary-bg-color, #1c1c1e);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+      padding-bottom: 32px;
+    }
+    h1 { font-size: 1.35rem; margin-bottom: 8px; }
+    h2 { font-size: 1.1rem; margin: 16px 0 10px; }
+    .hint { color: var(--hint); font-size: 0.9rem; margin-bottom: 16px; line-height: 1.4; }
+    .card {
+      background: var(--sec);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+    }
+    .btn {
+      display: block;
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 1rem;
+      font-weight: 600;
+      background: var(--btn);
+      color: var(--btn-text);
+      margin-bottom: 10px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .btn.secondary {
+      background: var(--sec);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .btn:disabled { opacity: 0.5; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .grid-2 .btn { margin-bottom: 0; }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--hint);
+      margin: 12px 0 6px;
+    }
+    input, textarea {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px;
+      font-size: 1rem;
+    }
+    textarea { min-height: 120px; resize: vertical; }
+    .status-line { margin: 6px 0; font-size: 0.95rem; }
+    .hidden { display: none !important; }
+    .back {
+      background: transparent;
+      border: none;
+      color: var(--btn);
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+      cursor: pointer;
+      padding: 0;
+    }
+    .quote {
+      background: var(--sec);
+      border-left: 3px solid var(--btn);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin: 10px 0;
+      font-size: 0.9rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+    .ok { color: #4cd964; }
+    .err { color: #ff3b30; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <button class="back hidden" id="btnBack">← Назад</button>
+    <div id="screen-home">
+      <h1>Sakura Mobile</h1>
+      <p class="hint" id="greet">Загрузка...</p>
+      <div class="grid-2">
+        <button class="btn" data-go="leader">👑 Лидер</button>
+        <button class="btn" data-go="admin">🛡 Админ</button>
+      </div>
+      <div class="grid-2" style="margin-top:10px">
+        <button class="btn" data-go="media">📸 Медиа</button>
+        <button class="btn secondary" data-go="status">📊 Статус</button>
+      </div>
+    </div>
+
+    <div id="screen-status" class="hidden">
+      <h1>Статус заявок</h1>
+      <div id="statusBox" class="card hint">Загрузка...</div>
+    </div>
+
+    <div id="screen-leader-orgs" class="hidden">
+      <h1>Выбор организации</h1>
+      <p class="hint">Выберите организацию для подачи заявки</p>
+      <div id="orgsBox"></div>
+    </div>
+
+    <div id="screen-info" class="hidden">
+      <h1 id="infoTitle">Информация</h1>
+      <div class="quote" id="infoText"></div>
+      <button class="btn" id="btnContinue">Продолжить</button>
+    </div>
+
+    <div id="screen-form" class="hidden">
+      <h1>Заявление</h1>
+      <p class="hint">Заполните все поля и отправьте</p>
+      <div id="formFields"></div>
+      <button class="btn" id="btnSubmit" style="margin-top:16px">Отправить заявление</button>
+      <p class="hint" id="formMsg" style="margin-top:10px"></p>
+    </div>
+
+    <div id="screen-done" class="hidden">
+      <h1>✅ Готово</h1>
+      <div class="card">
+        <p><b>Заявление успешно отправлено!</b></p>
+        <p class="hint" style="margin-top:8px">Ожидайте ответа от старшей администрации. Обычно рассмотрение занимает некоторое время.</p>
+      </div>
+      <button class="btn secondary" data-go="home" style="margin-top:14px">В меню</button>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      document.documentElement.style.setProperty('--bg', tg.themeParams.bg_color || '#0f0f12');
+    }
+
+    const state = {
+      position: null,
+      org: null,
+      status: null,
+    };
+
+    const screens = ['home', 'status', 'leader-orgs', 'info', 'form', 'done'];
+
+    function show(name) {
+      screens.forEach(s => {
+        document.getElementById('screen-' + s)?.classList.toggle('hidden', s !== name);
+      });
+      const back = document.getElementById('btnBack');
+      back.classList.toggle('hidden', name === 'home' || name === 'done');
+      back.onclick = () => {
+        if (name === 'form' || name === 'info') {
+          if (state.position === 'leader') show('leader-orgs');
+          else show('home');
+        } else show('home');
+      };
+    }
+
+    const ADMIN_INFO = `В данном разделе вы можете подать заявку на пост Администратора проекта Sakura Mobile.
+
+Всего 3 этапа отбора:
+1. Ваше заявление
+2. Прохождение обзвона
+3. Согласование кандидатуры с руководством
+
+Критерии: 14+ лет, адекватность, знание правил, GPS, 3+ уровень, игровая норма, чистые соцсети.`;
+
+    const LEADER_INFO = (org) => `Заявка на пост лидера ${org}
+
+Требования:
+• Адекватность и грамотная речь
+• Норма лидера не менее 2 часов
+• Без серьёзных наказаний за месяц
+• 3+ уровень, возраст 14+
+• Знание правил лидеров и RP
+• Рабочий микрофон в Telegram`;
+
+    const FORMS = {
+      admin: [
+        'Ваш игровой никнейм',
+        'Игровой уровень',
+        'Ваш возраст',
+        'Ваш часовой пояс',
+        'Ознакомлены ли вы с правилами проекта?',
+        'Ознакомлены ли вы с правилами Администрации?',
+        'Готовы ли выполнять суточную норму администрации?',
+      ],
+      media: [
+        'Ваш игровой никнейм',
+        'Игровой уровень',
+        'Ваш возраст',
+        'Ваш часовой пояс',
+        'Ознакомлены ли вы с правилами проекта?',
+        'Ознакомлены ли вы с правилами Медиа-администратора?',
+        'Готовы ли выполнять суточную норму Медиа-администратора?',
+      ],
+      leader: [
+        'Ваш никнейм',
+        'Игровой уровень',
+        'Имелись ли Варны / Баны?',
+        'Ваше имя',
+        'Ваш возраст',
+        'Ваш часовой пояс',
+        'Ваши улучшения',
+        'Были ли ранее лидером на нашем проекте?',
+        'Ваш средний суточный онлайн',
+        'Ссылка на ваш аккаунт телеграмм',
+      ],
+    };
+
+    async function api(path, opts = {}) {
+      const initData = tg?.initData || '';
+      const res = await fetch(path, {
+        ...opts,
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Telegram-Init-Data': initData,
+          ...(opts.headers || {}),
+        },
+      });
+      return res.json();
+    }
+
+    async function loadStatus() {
+      try {
+        state.status = await api('/api/status');
+        const s = state.status;
+        let html = `<div class="status-line"><b>Администратор</b> — ${s.admin ? 'Открыто' : 'Закрыто'}</div>`;
+        html += `<div class="status-line"><b>Медиа-админ</b> — ${s.media ? 'Открыто' : 'Закрыто'}</div>`;
+        html += `<h2>Лидеры</h2>`;
+        for (const [org, open] of Object.entries(s.leader || {})) {
+          html += `<div class="status-line">${org} — ${open ? 'Открыто' : 'Закрыто'}</div>`;
+        }
+        document.getElementById('statusBox').innerHTML = html;
+      } catch (e) {
+        document.getElementById('statusBox').innerHTML = '<span class="err">Ошибка загрузки статуса</span>';
+      }
+    }
+
+    function renderOrgs() {
+      const s = state.status?.leader || {};
+      const box = document.getElementById('orgsBox');
+      const orgs = Object.keys(s);
+      if (!orgs.length) {
+        box.innerHTML = '<p class="hint">Нет доступных организаций</p>';
+        return;
+      }
+      box.innerHTML = orgs.map(org => {
+        const open = s[org];
+        return `<button class="btn ${open ? '' : 'secondary'}" data-org="${org}" ${open ? '' : 'disabled'}>${org}${open ? '' : ' (закрыто)'}</button>`;
+      }).join('');
+      box.querySelectorAll('[data-org]').forEach(btn => {
+        btn.onclick = () => {
+          state.org = btn.dataset.org;
+          document.getElementById('infoTitle').textContent = 'Лидер — ' + state.org;
+          document.getElementById('infoText').textContent = LEADER_INFO(state.org);
+          document.getElementById('btnContinue').onclick = () => openForm();
+          show('info');
+        };
+      });
+    }
+
+    function openForm() {
+      const fields = FORMS[state.position] || [];
+      const box = document.getElementById('formFields');
+      box.innerHTML = fields.map((label, i) =>
+        `<label>${i + 1}. ${label}</label><input data-i="${i}" placeholder="..." />`
+      ).join('');
+      document.getElementById('formMsg').textContent = '';
+      show('form');
+    }
+
+    document.getElementById('btnSubmit').onclick = async () => {
+      const inputs = [...document.querySelectorAll('#formFields input')];
+      const lines = inputs.map((inp, i) => {
+        const label = (FORMS[state.position] || [])[i] || `Пункт ${i + 1}`;
+        return `${i + 1}. ${label}: ${inp.value.trim()}`;
+      });
+      if (lines.some((_, i) => !inputs[i].value.trim())) {
+        document.getElementById('formMsg').innerHTML = '<span class="err">Заполните все поля</span>';
+        return;
+      }
+      const btn = document.getElementById('btnSubmit');
+      btn.disabled = true;
+      try {
+        const res = await api('/api/apply', {
+          method: 'POST',
+          body: JSON.stringify({
+            position: state.position,
+            org: state.org,
+            text: lines.join('\n'),
+          }),
+        });
+        if (res.ok) {
+          show('done');
+        } else {
+          document.getElementById('formMsg').innerHTML = `<span class="err">${res.error || 'Ошибка'}</span>`;
+        }
+      } catch (e) {
+        document.getElementById('formMsg').innerHTML = '<span class="err">Ошибка сети</span>';
+      }
+      btn.disabled = false;
+    };
+
+    document.querySelectorAll('[data-go]').forEach(el => {
+      el.onclick = async () => {
+        const go = el.dataset.go;
+        if (go === 'home') return show('home');
+        if (go === 'status') {
+          show('status');
+          await loadStatus();
+          return;
+        }
+        if (!state.status) await loadStatus();
+        state.position = go;
+        state.org = null;
+        if (go === 'admin') {
+          if (!state.status.admin) {
+            alert('Заявки на Администратора сейчас закрыты');
+            return;
+          }
+          document.getElementById('infoTitle').textContent = 'Администратор';
+          document.getElementById('infoText').textContent = ADMIN_INFO;
+          document.getElementById('btnContinue').onclick = () => openForm();
+          show('info');
+        } else if (go === 'media') {
+          if (!state.status.media) {
+            alert('Заявки на Медиа-админа сейчас закрыты');
+            return;
+          }
+          document.getElementById('infoTitle').textContent = 'Медиа-админ';
+          document.getElementById('infoText').textContent = 'Раздел подачи заявки на Медиа-администратора проекта Sakura Mobile.';
+          document.getElementById('btnContinue').onclick = () => openForm();
+          show('info');
+        } else if (go === 'leader') {
+          const any = Object.values(state.status.leader || {}).some(Boolean);
+          if (!any) {
+            alert('Заявки на Лидера сейчас закрыты');
+            return;
+          }
+          renderOrgs();
+          show('leader-orgs');
+        }
+      };
+    });
+
+    (async () => {
+      const name = tg?.initDataUnsafe?.user?.first_name || 'игрок';
+      document.getElementById('greet').textContent =
+        `Привет, ${name}! Здесь можно подать заявление на посты Лидера, Администратора и Медиа-админа.`;
+      try {
+        state.status = await api('/api/status');
+      } catch (_) {}
+    })();
+  </script>
+</body>
+      </html>
