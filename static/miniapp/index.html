@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Sakura Mobile — Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg-deep: #0b0512;
+      --card-top: rgba(54, 24, 82, 0.72);
+      --card-bot: rgba(20, 10, 34, 0.92);
+      --neon-pink: #f45db8;
+      --neon-bright: #ff85d8;
+      --neon-purple: #9333ea;
+      --border-soft: rgba(244, 93, 184, 0.32);
+      --border-strong: rgba(255, 133, 216, 0.65);
+      --text: #ffffff;
+      --muted: #b6a4cc;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background:
+        radial-gradient(circle at 20% 45%, rgba(147, 51, 234, 0.16), transparent 50%),
+        radial-gradient(circle at 85% 75%, rgba(236, 72, 153, 0.14), transparent 50%),
+        var(--bg-deep);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 36px;
+      overflow-x: hidden;
+    }
+
+    /* ==================== ВЕРХНИЙ АРТ-БАННЕР ==================== */
+    .hero {
+      position: relative;
+      height: 235px;
+      padding: 24px 18px 0;
+      overflow: hidden;
+      background: linear-gradient(180deg, #270d3d 0%, #170826 65%, #0b0512 100%);
+    }
+
+    .hero-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 56px;
+      background: linear-gradient(180deg, rgba(11, 5, 18, 0) 0%, #0b0512 100%);
+      pointer-events: none;
+    }
+
+    .brand-block {
+      position: relative;
+      z-index: 3;
+      max-width: 62%;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sakura-emblem {
+      width: 56px;
+      height: 56px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 16px rgba(255, 105, 195, 0.75));
+    }
+
+    .brand-title {
+      font-size: 1.72rem;
+      font-weight: 800;
+      font-style: italic;
+      line-height: 1.02;
+      letter-spacing: -0.02em;
+      background: linear-gradient(180deg, #ffffff 15%, #ffb8e7 65%, #f45db8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 14px rgba(244, 93, 184, 0.45));
+    }
+
+    .brand-sub {
+      margin-top: 10px;
+      font-size: 0.84rem;
+      line-height: 1.32;
+      color: #f3e4ff;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+    }
+
+    /* ==================== КОНТЕЙНЕР ==================== */
+    .container {
+      padding: 0 14px;
+      position: relative;
+      z-index: 4;
+      margin-top: -18px;
+    }
+
+    /* ==================== КАРТОЧКА ПРОФИЛЯ ==================== */
+    .profile-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: linear-gradient(145deg, rgba(58, 26, 86, 0.82) 0%, rgba(22, 11, 36, 0.94) 100%);
+      border: 1px solid var(--border-strong);
+      border-radius: 22px;
+      padding: 13px 16px;
+      box-shadow:
+        0 10px 30px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 195, 238, 0.35),
+        0 0 22px rgba(244, 93, 184, 0.16);
+      margin-bottom: 14px;
+      cursor: pointer;
+    }
+
+    .avatar-ring {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      padding: 2px;
+      background: linear-gradient(135deg, #ff85d8, #7e22ce);
+      box-shadow: 0 0 16px rgba(244, 93, 184, 0.45);
+      flex-shrink: 0;
+    }
+
+    .avatar-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      background: radial-gradient(circle at 30% 30%, #3b1759, #180926);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #ffb8e7;
+    }
+    .avatar-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .profile-meta { flex: 1; min-width: 0; }
+    .profile-name-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+    .crown-svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 6px rgba(192, 132, 252, 0.8));
+    }
+    .profile-id {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .online-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      padding: 3px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: linear-gradient(90deg, rgba(168, 85, 247, 0.34), rgba(236, 72, 153, 0.28));
+      border: 1px solid rgba(244, 114, 198, 0.45);
+      color: #fae8ff;
+    }
+    .online-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #e879f9;
+      box-shadow: 0 0 8px #e879f9;
+    }
+
+    /* ==================== ПЛИТКИ ДЕЙСТВИЙ 2x2 ==================== */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .neon-tile {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      background: linear-gradient(155deg, rgba(48, 22, 72, 0.78) 0%, rgba(18, 9, 30, 0.94) 100%);
+      border: 1px solid var(--border-soft);
+      border-radius: 20px;
+      padding: 13px 12px;
+      color: #fff;
+      text-align: left;
+      cursor: pointer;
+      box-shadow:
+        0 6px 18px rgba(0, 0, 0, 0.42),
+        inset 0 1px 0 rgba(255, 165, 225, 0.22);
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .neon-tile:active {
+      transform: scale(0.97);
+      border-color: var(--border-strong);
+    }
+
+    .neon-ico-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 13px;
+      background: radial-gradient(circle at 30% 25%, rgba(244, 93, 184, 0.34), rgba(88, 28, 135, 0.28));
+      border: 1px solid rgba(244, 114, 198, 0.38);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: inset 0 0 10px rgba(244, 93, 184, 0.22);
+    }
+    .neon-ico-box svg {
+      width: 22px;
+      height: 22px;
+      filter: drop-shadow(0 0 6px rgba(244, 93, 184, 0.65));
+    }
+
+    .tile-label {
+      flex: 1;
+      font-size: 0.83rem;
+      font-weight: 600;
+      line-height: 1.24;
+      color: #f8efff;
+    }
+    .tile-chev {
+      color: rgba(216, 195, 240, 0.65);
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    /* ==================== ОТКРЫТЫЕ НАБОРЫ ==================== */
+    .glass-card {
+      background: linear-gradient(165deg, rgba(44, 20, 66, 0.78) 0%, rgba(16, 8, 28, 0.94) 100%);
+      border: 1px solid var(--border-soft);
+      border-radius: 22px;
+      padding: 15px 14px;
+      margin-top: 12px;
+      box-shadow:
+        0 8px 26px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 165, 225, 0.22);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 1.04rem;
+      font-weight: 700;
+    }
+    .card-title svg {
+      width: 20px;
+      height: 20px;
+      filter: drop-shadow(0 0 6px rgba(244, 93, 184, 0.65));
+    }
+
+    .btn-all {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f5e8ff;
+      border-radius: 999px;
+      padding: 5px 13px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .recruit-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .recruit-item:first-of-type { border-top: none; padding-top: 2px; }
+    .recruit-item:last-of-type { padding-bottom: 2px; }
+
+    .recruit-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+    .round-ico {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, rgba(244, 93, 184, 0.3), rgba(76, 29, 149, 0.35));
+      border: 1px solid rgba(244, 114, 198, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .round-ico svg {
+      width: 19px;
+      height: 19px;
+      filter: drop-shadow(0 0 5px rgba(244, 93, 184, 0.65));
+    }
+
+    .recruit-name {
+      font-size: 0.92rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .recruit-sub {
+      font-size: 0.77rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .btn-more {
+      background: linear-gradient(90deg, rgba(147, 51, 234, 0.42), rgba(236, 72, 153, 0.38));
+      border: 1px solid rgba(244, 114, 198, 0.55);
+      color: #fff;
+      border-radius: 999px;
+      padding: 7px 15px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 2px 12px rgba(236, 72, 153, 0.22);
+    }
+
+    /* ==================== 3 КАРТОЧКИ СЧЁТЧИКОВ ==================== */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .stat-tile {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(155deg, rgba(44, 20, 66, 0.78), rgba(16, 8, 28, 0.94));
+      border: 1px solid var(--border-soft);
+      border-radius: 18px;
+      padding: 10px 9px;
+      box-shadow: inset 0 1px 0 rgba(255, 165, 225, 0.18);
+    }
+    .stat-circle {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, rgba(244, 93, 184, 0.34), rgba(88, 28, 135, 0.34));
+      border: 1px solid rgba(244, 114, 198, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .stat-circle svg {
+      width: 16px;
+      height: 16px;
+      filter: drop-shadow(0 0 5px rgba(244, 93, 184, 0.65));
+    }
+    .stat-lbl { font-size: 0.65rem; color: var(--muted); }
+    .stat-val { font-size: 0.96rem; font-weight: 800; margin-top: 1px; }
+
+    /* ==================== НИЖНИЙ ПРОМО-БАННЕР ==================== */
+    .bottom-banner {
+      position: relative;
+      margin-top: 12px;
+      border-radius: 22px;
+      padding: 16px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 82% 45%, rgba(244, 93, 184, 0.46), transparent 55%),
+        linear-gradient(135deg, rgba(58, 22, 86, 0.9) 0%, rgba(22, 10, 36, 0.96) 100%);
+      border: 1px solid var(--border-strong);
+      box-shadow:
+        0 8px 26px rgba(0, 0, 0, 0.48),
+        inset 0 1px 0 rgba(255, 195, 238, 0.32);
+      cursor: pointer;
+    }
+    .banner-petal-wave {
+      position: absolute;
+      right: 0; top: 0; bottom: 0;
+      width: 48%;
+      pointer-events: none;
+      opacity: 0.85;
+    }
+    .banner-flower {
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 14px rgba(244, 93, 184, 0.75));
+      position: relative;
+      z-index: 2;
+    }
+    .banner-text { position: relative; z-index: 2; flex: 1; }
+    .banner-title {
+      font-size: 1.06rem;
+      font-weight: 800;
+      font-style: italic;
+      color: #ff9ee2;
+    }
+    .banner-sub {
+      font-size: 0.79rem;
+      color: #f3e4ff;
+      margin-top: 3px;
+      line-height: 1.32;
+    }
+
+    /* ==================== ВНУТРЕННИЕ ЭКРАНЫ ==================== */
+    .sub-topbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 14px 11px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 5, 18, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(244, 93, 184, 0.2);
+    }
+    .btn-back {
+      background: rgba(244, 93, 184, 0.16);
+      border: 1px solid var(--border-strong);
+      color: #fff;
+      border-radius: 12px;
+      padding: 7px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .sub-title { font-size: 1.06rem; font-weight: 800; }
+
+    .sub-container { padding: 12px 14px 0; }
+
+    .btn-primary {
+      display: block;
+      width: 100%;
+      border: none;
+      border-radius: 15px;
+      padding: 14px 16px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      background: linear-gradient(90deg, #ec4899, #9333ea);
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(236, 72, 153, 0.36);
+      margin-top: 14px;
+    }
+    .btn-primary:disabled { opacity: 0.45; }
+
+    .org-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-soft);
+      color: #fff;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+    .org-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .quote-box {
+      background: linear-gradient(160deg, rgba(38, 17, 58, 0.88), rgba(16, 8, 28, 0.95));
+      border: 1px solid var(--border-soft);
+      border-left: 3px solid var(--neon-pink);
+      border-radius: 15px;
+      padding: 14px;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      color: #f5eaff;
+    }
+
+    .sec-divider {
+      margin: 14px 0 6px;
+      padding: 6px 11px;
+      border-radius: 10px;
+      background: rgba(244, 93, 184, 0.16);
+      border: 1px solid var(--border-soft);
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #ffb8e7;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    label.fld-lbl {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin: 11px 0 5px;
+      font-weight: 600;
+    }
+    input.fld, textarea.fld {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      background: rgba(14, 7, 24, 0.94);
+      color: #fff;
+      padding: 11px 12px;
+      font-size: 0.94rem;
+      outline: none;
+    }
+    input.fld:focus, textarea.fld:focus { border-color: var(--neon-pink); }
+    textarea.fld { min-height: 92px; resize: vertical; }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 10px 14px 4px;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      flex-shrink: 0;
+      padding: 8px 13px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-soft);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab.active {
+      background: linear-gradient(90deg, #ec4899, #9333ea);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .leader-card {
+      background: rgba(28, 13, 46, 0.9);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 11px 13px;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+    .leader-org { font-weight: 800; color: #ffb8e7; font-size: 0.94rem; }
+    .leader-nick { font-size: 0.92rem; font-weight: 700; margin: 3px 0; }
+    .leader-meta { font-size: 0.78rem; color: var(--muted); }
+
+    .badge-status {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .st-pending { background: rgba(251, 191, 36, 0.16); color: #fcd34d; border: 1px solid rgba(251, 191, 36, 0.4); }
+    .st-approved { background: rgba(74, 222, 128, 0.16); color: #86efac; border: 1px solid rgba(74, 222, 128, 0.4); }
+    .st-rejected { background: rgba(251, 113, 133, 0.16); color: #fda4af; border: 1px solid rgba(251, 113, 133, 0.4); }
+
+    .hidden { display: none !important; }
+    .err { color: #fda4af; }
+  </style>
+</head>
+<body>
+
+  <!-- ОБЩИЕ SVG-ГРАДИЕНТЫ И СИМВОЛЫ -->
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <linearGradient id="neonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ff99e2"/>
+        <stop offset="55%" stop-color="#f45db8"/>
+        <stop offset="100%" stop-color="#a855f7"/>
+      </linearGradient>
+      <linearGradient id="crownGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#e879f9"/>
+        <stop offset="100%" stop-color="#9333ea"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <!-- ГЛАВНЫЙ ЭКРАН -->
+  <div id="screen-home">
+    <div class="hero">
+      <!-- Векторный арт: луна, японская пагода, ветви сакуры и персонаж в плаще -->
+      <svg class="hero-art" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <radialGradient id="moonGlow" cx="72%" cy="32%" r="48%">
+            <stop offset="0%" stop-color="#ffd6f4" stop-opacity="0.95"/>
+            <stop offset="35%" stop-color="#f45db8" stop-opacity="0.55"/>
+            <stop offset="75%" stop-color="#7e22ce" stop-opacity="0.18"/>
+            <stop offset="100%" stop-color="#0b0512" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="cloakGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1e0d2e"/>
+            <stop offset="100%" stop-color="#090410"/>
+          </linearGradient>
+        </defs>
+
+        <!-- Свечение и полная розовая луна -->
+        <rect width="400" height="240" fill="url(#moonGlow)"/>
+        <circle cx="288" cy="74" r="56" fill="#ffd6f4" opacity="0.88"/>
+        <circle cx="276" cy="64" r="14" fill="#f7a8df" opacity="0.35"/>
+        <circle cx="305" cy="86" r="10" fill="#f7a8df" opacity="0.3"/>
+
+        <!-- Японская пагода справа -->
+        <g transform="translate(318, 42)" opacity="0.92">
+          <!-- Шпиль -->
+          <rect x="33" y="0" width="3" height="20" fill="#ff85d8"/>
+          <circle cx="34.5" cy="6" r="3" fill="#ffd6f4"/>
+          <!-- Ярус 1 -->
+          <path d="M12,26 Q34.5,16 57,26 L50,30 L19,30 Z" fill="#2a1040" stroke="#f45db8" stroke-width="0.8"/>
+          <rect x="23" y="30" width="23" height="14" fill="#180826"/>
+          <rect x="27" y="33" width="5" height="8" fill="#ff85d8" opacity="0.85"/>
+          <rect x="37" y="33" width="5" height="8" fill="#ff85d8" opacity="0.85"/>
+          <!-- Ярус 2 -->
+          <path d="M6,46 Q34.5,35 63,46 L55,51 L14,51 Z" fill="#2a1040" stroke="#f45db8" stroke-width="0.9"/>
+          <rect x="19" y="51" width="31" height="17" fill="#180826"/>
+          <rect x="24" y="55" width="6" height="9" fill="#ff85d8" opacity="0.85"/>
+          <rect x="39" y="55" width="6" height="9" fill="#ff85d8" opacity="0.85"/>
+          <!-- Ярус 3 -->
+          <path d="M0,70 Q34.5,58 69,70 L60,76 L9,76 Z" fill="#2a1040" stroke="#f45db8" stroke-width="1"/>
+          <rect x="15" y="76" width="39" height="24" fill="#140620"/>
+          <rect x="21" y="81" width="7" height="12" fill="#ff85d8" opacity="0.8"/>
+          <rect x="41" y="81" width="7" height="12" fill="#ff85d8" opacity="0.8"/>
+        </g>
+
+        <!-- Ветви сакуры сверху -->
+        <path d="M0,18 Q75,32 145,8" stroke="#2d103d" stroke-width="4" fill="none"/>
+        <path d="M400,14 Q345,34 295,18" stroke="#2d103d" stroke-width="4" fill="none"/>
+        <g fill="#f45db8" opacity="0.72">
+          <circle cx="24" cy="20" r="8"/><circle cx="42" cy="14" r="10"/><circle cx="62" cy="24" r="7"/>
+          <circle cx="88" cy="18" r="9"/><circle cx="115" cy="12" r="7"/><circle cx="15" cy="34" r="6"/>
+          <circle cx="378" cy="20" r="9"/><circle cx="355" cy="14" r="10"/><circle cx="332" cy="24" r="7"/>
+          <circle cx="386" cy="38" r="8"/><circle cx="366" cy="44" r="6"/>
+        </g>
+        <g fill="#ffb8e7" opacity="0.65">
+          <circle cx="32" cy="16" r="5"/><circle cx="52" cy="20" r="5"/><circle cx="96" cy="14" r="4"/>
+          <circle cx="364" cy="18" r="5"/><circle cx="344" cy="22" r="4"/>
+        </g>
+
+        <!-- Силуэт персонажа в тёмном плаще со спины -->
+        <g transform="translate(215, 78)">
+          <!-- Волосы -->
+          <path d="M35,28 C25,14 42,2 56,8 C72,4 82,18 75,34 C79,38 74,46 68,46 L40,46 C32,44 30,35 35,28 Z" fill="#12071c"/>
+          <path d="M34,26 L27,32 L36,33 M75,26 L83,31 L74,33 M48,7 L45,0 L53,7 M62,8 L67,1 L66,10" stroke="#f45db8" stroke-width="0.9" fill="#12071c"/>
+          <!-- Воротник и плащ -->
+          <path d="M26,48 L42,42 L68,42 L84,48 L98,132 L12,132 Z" fill="url(#cloakGrad)" stroke="#f45db8" stroke-width="0.8" stroke-opacity="0.55"/>
+          <path d="M34,45 L55,54 L76,45" stroke="#ff85d8" stroke-width="1.2" fill="none" opacity="0.7"/>
+          <!-- Герб сакуры на спине плаща -->
+          <g transform="translate(62, 86) scale(0.32)" fill="#e048a8" opacity="0.88">
+            <path d="M0,-8 C-14,-24 -18,-42 0,-46 C18,-42 14,-24 0,-8 Z"/>
+            <path d="M0,-8 C-14,-24 -18,-42 0,-46 C18,-42 14,-24 0,-8 Z" transform="rotate(72)"/>
+            <path d="M0,-8 C-14,-24 -18,-42 0,-46 C18,-42 14,-24 0,-8 Z" transform="rotate(144)"/>
+            <path d="M0,-8 C-14,-24 -18,-42 0,-46 C18,-42 14,-24 0,-8 Z" transform="rotate(216)"/>
+            <path d="M0,-8 C-14,-24 -18,-42 0,-46 C18,-42 14,-24 0,-8 Z" transform="rotate(288)"/>
+          </g>
+        </g>
+
+        <!-- Парящие лепестки -->
+        <ellipse cx="170" cy="48" rx="5" ry="2.5" transform="rotate(-25 170 48)" fill="#ff85d8" opacity="0.8"/>
+        <ellipse cx="195" cy="96" rx="4" ry="2" transform="rotate(35 195 96)" fill="#ffb8e7" opacity="0.7"/>
+        <ellipse cx="145" cy="128" rx="5" ry="2.5" transform="rotate(-15 145 128)" fill="#f45db8" opacity="0.75"/>
+        <ellipse cx="265" cy="145" rx="4.5" ry="2" transform="rotate(20 265 145)" fill="#ff85d8" opacity="0.7"/>
+      </svg>
+
+      <!-- Логотип и слоган -->
+      <div class="brand-block">
+        <div class="brand-row">
+          <svg class="sakura-emblem" viewBox="0 0 100 100" fill="none">
+            <g transform="translate(50,50)">
+              <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)"/>
+              <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(72)"/>
+              <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(144)"/>
+              <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(216)"/>
+              <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(288)"/>
+              <circle cx="0" cy="0" r="6.5" fill="#1e0b36"/>
+              <circle cx="0" cy="-14" r="1.8" fill="#ffd6f4"/>
+              <circle cx="13" cy="-4" r="1.8" fill="#ffd6f4"/>
+              <circle cx="8" cy="11" r="1.8" fill="#ffd6f4"/>
+              <circle cx="-8" cy="11" r="1.8" fill="#ffd6f4"/>
+              <circle cx="-13" cy="-4" r="1.8" fill="#ffd6f4"/>
+            </g>
+          </svg>
+          <div class="brand-title">Sakura<br>Mobile</div>
+        </div>
+        <div class="brand-sub">Твой путь<br>начинается здесь... ♡</div>
+      </div>
+    </div>
+
+    <div class="container">
+      <!-- Карточка профиля -->
+      <div class="profile-card" data-go="my-apps">
+        <div class="avatar-ring">
+          <div class="avatar-inner" id="userAvatar">S</div>
+        </div>
+        <div class="profile-meta">
+          <div class="profile-name-row">
+            <span id="userName">Игрок</span>
+            <svg id="adminCrown" class="crown-svg hidden" viewBox="0 0 24 24" fill="none">
+              <path d="M3 17L5 7L10 12L12 5L14 12L19 7L21 17H3Z" fill="url(#crownGrad)"/>
+              <rect x="3" y="18.5" width="18" height="2" rx="1" fill="#e879f9"/>
+            </svg>
+          </div>
+          <div class="profile-id" id="userIdText">ID: —</div>
+          <div class="online-badge"><span class="online-dot"></span>Онлайн</div>
+        </div>
+        <div class="tile-chev">›</div>
+      </div>
+
+      <!-- Сетка 2x2: Основные должности -->
+      <div class="grid-2">
+        <button class="neon-tile" data-go="leader">
+          <div class="neon-ico-box">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M3 16.5L5 6.5L9.8 11.5L12 4.5L14.2 11.5L19 6.5L21 16.5H3Z" fill="url(#neonGrad)"/>
+              <rect x="3" y="18" width="18" height="2.2" rx="1.1" fill="url(#neonGrad)"/>
+            </svg>
+          </div>
+          <div class="tile-label">Подать заявку на лидера</div>
+          <span class="tile-chev">›</span>
+        </button>
+
+        <button class="neon-tile" data-go="admin">
+          <div class="neon-ico-box">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 2.5L4.5 5.8V11.6C4.5 16.6 7.7 21.1 12 22.3C16.3 21.1 19.5 16.6 19.5 11.6V5.8L12 2.5Z" fill="url(#neonGrad)"/>
+              <path d="M12 7.5L13.3 10.2L16.3 10.6L14.1 12.7L14.6 15.7L12 14.3L9.4 15.7L9.9 12.7L7.7 10.6L10.7 10.2L12 7.5Z" fill="#1a092e"/>
+            </svg>
+          </div>
+          <div class="tile-label">Подать заявку на администратора</div>
+          <span class="tile-chev">›</span>
+        </button>
+
+        <button class="neon-tile" data-go="helper">
+          <div class="neon-ico-box">
+            <svg viewBox="0 0 24 24" fill="none">
+              <g transform="translate(12,12)">
+                <path d="M0,-2 C-3,-6 -4.5,-10 0,-11 C4.5,-10 3,-6 0,-2 Z" fill="url(#neonGrad)"/>
+                <path d="M0,-2 C-3,-6 -4.5,-10 0,-11 C4.5,-10 3,-6 0,-2 Z" fill="url(#neonGrad)" transform="rotate(72)"/>
+                <path d="M0,-2 C-3,-6 -4.5,-10 0,-11 C4.5,-10 3,-6 0,-2 Z" fill="url(#neonGrad)" transform="rotate(144)"/>
+                <path d="M0,-2 C-3,-6 -4.5,-10 0,-11 C4.5,-10 3,-6 0,-2 Z" fill="url(#neonGrad)" transform="rotate(216)"/>
+                <path d="M0,-2 C-3,-6 -4.5,-10 0,-11 C4.5,-10 3,-6 0,-2 Z" fill="url(#neonGrad)" transform="rotate(288)"/>
+                <circle cx="0" cy="0" r="2" fill="#1a092e"/>
+              </g>
+            </svg>
+          </div>
+          <div class="tile-label">Игровой помощник</div>
+          <span class="tile-chev">›</span>
+        </button>
+
+        <button class="neon-tile" data-go="media">
+          <div class="neon-ico-box">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect x="3" y="6.5" width="13" height="11" rx="2.5" fill="url(#neonGrad)"/>
+              <path d="M16 10.2L21 7.5V16.5L16 13.8V10.2Z" fill="url(#neonGrad)"/>
+              <path d="M8.5 9.8L12.2 12L8.5 14.2V9.8Z" fill="#1a092e"/>
+            </svg>
+          </div>
+          <div class="tile-label">Подать заявку на медиа</div>
+          <span class="tile-chev">›</span>
+        </button>
+      </div>
+
+      <!-- Сетка 2x1: Жалоба и Мои заявки -->
+      <div class="grid-2">
+        <button class="neon-tile" data-go="complaint">
+          <div class="neon-ico-box">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 3.2L21.2 19.2C21.6 19.9 21.1 20.8 20.3 20.8H3.7C2.9 20.8 2.4 19.9 2.8 19.2L12 3.2Z" fill="url(#neonGrad)"/>
+              <rect x="11.1" y="9" width="1.8" height="5.5" rx="0.9" fill="#1a092e"/>
+              <circle cx="12" cy="17" r="1.1" fill="#1a092e"/>
+            </svg>
+          </div>
+          <div class="tile-label">Жалоба на администрацию</div>
+          <span class="tile-chev">›</span>
+        </button>
+
+        <button class="neon-tile" data-go="my-apps">
+          <div class="neon-ico-box">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect x="5" y="3" width="14" height="18" rx="3" fill="url(#neonGrad)"/>
+              <rect x="8.2" y="7.5" width="7.6" height="1.7" rx="0.85" fill="#1a092e"/>
+              <rect x="8.2" y="11.2" width="7.6" height="1.7" rx="0.85" fill="#1a092e"/>
+              <rect x="8.2" y="14.9" width="5" height="1.7" rx="0.85" fill="#1a092e"/>
+            </svg>
+          </div>
+          <div class="tile-label">Мои заявки</div>
+          <span class="tile-chev">›</span>
+        </button>
+      </div>
+
+      <!-- Блок Открытые наборы -->
+      <div class="glass-card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M4 10V14H7.5L13.5 18.5V5.5L7.5 10H4Z" fill="url(#neonGrad)"/>
+              <path d="M16.5 8.5C17.8 9.6 18.5 10.8 18.5 12C18.5 13.2 17.8 14.4 16.5 15.5" stroke="#ff85d8" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span>Открытые наборы</span>
+          </div>
+          <button class="btn-all" data-go="status">Все →</button>
+        </div>
+        <div id="openRecruitList">
+          <div class="recruit-sub">Загрузка актуальных наборов...</div>
+        </div>
+      </div>
+
+      <!-- 3 карточки статистики -->
+      <div class="stats-row">
+        <div class="stat-tile">
+          <div class="stat-circle">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="9" cy="8.5" r="3.2" fill="url(#neonGrad)"/>
+              <path d="M3.5 18.5C3.5 15.5 5.9 13.5 9 13.5C12.1 13.5 14.5 15.5 14.5 18.5" fill="url(#neonGrad)"/>
+              <circle cx="16.5" cy="9.5" r="2.4" fill="#ff99e2"/>
+              <path d="M15.2 18.5C15.5 16.3 16.9 14.8 19 14.8C20.2 14.8 21 15.5 21.3 18.5" fill="#ff99e2"/>
+            </svg>
+          </div>
+          <div>
+            <div class="stat-lbl">Пользователей</div>
+            <div class="stat-val" id="statUsers">—</div>
+          </div>
+        </div>
+
+        <div class="stat-tile">
+          <div class="stat-circle">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="9" fill="url(#neonGrad)"/>
+              <path d="M8.2 12.2L10.8 14.8L16 9.5" stroke="#1a092e" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <div class="stat-lbl">Заявок</div>
+            <div class="stat-val" id="statApps">—</div>
+          </div>
+        </div>
+
+        <div class="stat-tile">
+          <div class="stat-circle">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M6.5 4.5H17.5L21 9.5L12 20L3 9.5L6.5 4.5Z" fill="url(#neonGrad)"/>
+              <path d="M3 9.5H21M12 20L8.5 9.5L12 4.5L15.5 9.5L12 20Z" stroke="#1a092e" stroke-width="1.2"/>
+            </svg>
+          </div>
+          <div>
+            <div class="stat-lbl">База знаний</div>
+            <div class="stat-val" style="font-size:0.82rem">5 тем</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Нижний баннер -->
+      <div class="bottom-banner" data-go="wiki">
+        <svg class="banner-petal-wave" viewBox="0 0 180 100" preserveAspectRatio="none">
+          <path d="M30,100 C70,65 110,20 180,0 L180,100 Z" fill="url(#neonGrad)" opacity="0.35"/>
+          <ellipse cx="95" cy="35" rx="6" ry="3" transform="rotate(-25 95 35)" fill="#ff99e2"/>
+          <ellipse cx="135" cy="22" rx="5" ry="2.5" transform="rotate(20 135 22)" fill="#ffd6f4"/>
+          <ellipse cx="120" cy="65" rx="6" ry="3" transform="rotate(-15 120 65)" fill="#f45db8"/>
+        </svg>
+
+        <svg class="banner-flower" viewBox="0 0 100 100" fill="none">
+          <g transform="translate(50,50)">
+            <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)"/>
+            <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(72)"/>
+            <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(144)"/>
+            <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(216)"/>
+            <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(288)"/>
+            <circle cx="0" cy="0" r="6" fill="#1e0b36"/>
+          </g>
+        </svg>
+
+        <div class="banner-text">
+          <div class="banner-title">Sakura Mobile</div>
+          <div class="banner-sub">Правила серверов, норма наказаний,<br>лидеры и RP термины ♡</div>
+        </div>
+        <div class="tile-chev" style="position:relative;z-index:2">›</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ВНУТРЕННИЕ ЭКРАНЫ -->
+  <div id="screen-sub" class="hidden">
+    <div class="sub-topbar">
+      <button class="btn-back" id="btnBack">← Назад</button>
+      <div class="sub-title" id="subTitle">Раздел</div>
+    </div>
+
+    <div id="view-status" class="sub-container hidden">
+      <div class="glass-card" id="statusBox" style="margin-top:0">Загрузка...</div>
+    </div>
+
+    <div id="view-leader-orgs" class="sub-container hidden">
+      <div class="glass-card" style="margin-top:0">
+        <div class="recruit-sub" style="margin-bottom:10px">Выберите организацию, на которую открыт набор:</div>
+        <div id="orgsBox"></div>
+      </div>
+    </div>
+
+    <div id="view-info" class="sub-container hidden">
+      <div class="quote-box" id="infoText"></div>
+      <button class="btn-primary" id="btnContinue">Продолжить к заполнению</button>
+    </div>
+
+    <div id="view-form" class="sub-container hidden">
+      <div class="glass-card" style="margin-top:0">
+        <div class="recruit-sub">Заполните все поля ниже и нажмите «Отправить»</div>
+        <div id="formFields"></div>
+        <button class="btn-primary" id="btnSubmit">Отправить заявление</button>
+        <div id="formMsg" style="margin-top:10px; font-size:0.86rem"></div>
+      </div>
+    </div>
+
+    <div id="view-done" class="sub-container hidden">
+      <div class="glass-card" style="text-align:center; padding:26px 16px; margin-top:0">
+        <svg style="width:54px;height:54px;margin-bottom:8px;filter:drop-shadow(0 0 12px rgba(244,93,184,0.7))" viewBox="0 0 100 100" fill="none">
+          <g transform="translate(50,50)">
+            <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)"/>
+            <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(72)"/>
+            <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(144)"/>
+            <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(216)"/>
+            <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(288)"/>
+            <circle cx="0" cy="0" r="6" fill="#1e0b36"/>
+          </g>
+        </svg>
+        <div style="font-size:1.15rem; font-weight:800">Успешно отправлено!</div>
+        <div class="recruit-sub" style="margin-top:8px; line-height:1.45">
+          Ожидайте ответа от старшей администрации проекта. Уведомление придёт прямо в личные сообщения бота.
+        </div>
+        <button class="btn-primary" data-go="home">Вернуться в меню</button>
+      </div>
+    </div>
+
+    <div id="view-my-apps" class="sub-container hidden">
+      <div id="myAppsBox" class="glass-card" style="margin-top:0">Загрузка ваших заявок...</div>
+    </div>
+
+    <div id="view-wiki" class="hidden">
+      <div class="tabs" id="wikiTabs">
+        <button class="tab active" data-tab="punishments">Норма наказаний</button>
+        <button class="tab" data-tab="leaders">Лидеры</button>
+        <button class="tab" data-tab="rules">Общие правила</button>
+        <button class="tab" data-tab="helpers">Правила хелперов</button>
+        <button class="tab" data-tab="rp">RP термины</button>
+      </div>
+      <div class="sub-container" style="padding-top:6px">
+        <input class="fld" id="wikiSearch" placeholder="Поиск по тексту (например: DM, 3.4, мут)..." style="margin-bottom:10px" />
+        <div id="wikiContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.setHeaderColor) tg.setHeaderColor('#270d3d');
+      if (tg.setBackgroundColor) tg.setBackgroundColor('#0b0512');
+    }
+
+    const SVG_ICONS = {
+      crown: `<svg viewBox="0 0 24 24" fill="none"><path d="M3 16.5L5 6.5L9.8 11.5L12 4.5L14.2 11.5L19 6.5L21 16.5H3Z" fill="url(#neonGrad)"/><rect x="3" y="18" width="18" height="2.2" rx="1.1" fill="url(#neonGrad)"/></svg>`,
+      shield: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5L4.5 5.8V11.6C4.5 16.6 7.7 21.1 12 22.3C16.3 21.1 19.5 16.6 19.5 11.6V5.8L12 2.5Z" fill="url(#neonGrad)"/><path d="M12 7.5L13.3 10.2L16.3 10.6L14.1 12.7L14.6 15.7L12 14.3L9.4 15.7L9.9 12.7L7.7 10.6L10.7 10.2L12 7.5Z" fill="#1a092e"/></svg>`,
+      sakura: `<svg viewBox="0 0 24 24" fill="none"><g transform="translate(12,12)"><path d="M0,-2 C-3,-6 -4.5,-10 0,-11 C4.5,-10 3,-6 0,-2 Z" fill="url(#neonGrad)"/><path d="M0,-2 C-3,-6 -4.5,-10 0,-11 C4.5,-10 3,-6 0,-2 Z" fill="url(#neonGrad)" transform="rotate(72)"/><path d="M0,-2 C-3,-6 -4.5,-10 0,-11 C4.5,-10 3,-6 0,-2 Z" fill="url(#neonGrad)" transform="rotate(144)"/><path d="M0,-2 C-3,-6 -4.5,-10 0,-11 C4.5,-10 3,-6 0,-2 Z" fill="url(#neonGrad)" transform="rotate(216)"/><path d="M0,-2 C-3,-6 -4.5,-10 0,-11 C4.5,-10 3,-6 0,-2 Z" fill="url(#neonGrad)" transform="rotate(288)"/><circle cx="0" cy="0" r="2" fill="#1a092e"/></g></svg>`,
+      media: `<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="6.5" width="13" height="11" rx="2.5" fill="url(#neonGrad)"/><path d="M16 10.2L21 7.5V16.5L16 13.8V10.2Z" fill="url(#neonGrad)"/></svg>`,
+    };
+
+    const state = {
+      position: null,
+      org: null,
+      status: null,
+      wikiTab: 'punishments',
+    };
+
+    const INFO_TEXTS = {
+      admin: `В данном разделе вы можете подать заявку на пост Администратора проекта Sakura Mobile.
+
+Всего 3 этапа отбора:
+1. Ваше заявление
+2. Прохождение обзвона
+3. Согласование вашей кандидатуры с руководством проекта
+
+Критерии для подачи заявления:
+1. Возраст 14+ лет (есть исключения)
+2. Адекватность и грамотность
+3. Знания правил сервера и администрации
+4. Ориентирование по местности / GPS
+5. Наличие 3+ уровня в игре
+6. Возможность отыгрывать игровую норму в день
+7. Отсутствие подписок на паблики с продажей вирт / сливами`,
+
+      helper: `Заявка на пост Игрового помощника (Саппорта)
+
+Внимание! Перед подачей заявления внимательно ознакомьтесь со всеми правилами сервера!
+
+Критерии:
+1. Возраст 15+ (Есть исключение до 14)
+2. Адекватность и грамотность
+3. Знать термины RolePlay
+4. Знать команды мода и сам мод в целом
+5. Знать правила сервера
+6. Иметь 5-й игровой уровень и выше
+7. Суточный онлайн 2+ часов
+8. Не иметь за последний месяц варнов/банов
+9. Не иметь серьёзных причин наказаний за последнее время (оск.адм/упом.родных)
+10. Скриншот статистики и истории наказаний не должен быть сделан позднее 3-х дней
+
+ПРИМЕЧАНИЕ: Саппорт — это не простая должность, у него есть свои обязанности. Если Вы не уверены, что готовы уделять должности время и силы — не пишите заявку.`,
+
+      complaint: `Жалоба на администрацию Sakura Mobile
+
+Примечание:
+1. Если с момента выдачи наказания прошло более 7-ми дней — жалоба рассмотрению не подлежит (исключения возможны).
+2. Фрапс более 2-ух минут и без тайм-кода — не подлежит рассмотрению.
+3. Ваша жалоба рассматривается не позднее 24-х часов, в ином случае она автоматически одобряется (бывают исключения).
+4. ГА/зГА должны предоставлять док-ва нарушения игрока в обрезанном формате, чтобы было видно само нарушение.`,
+
+      media: `В данном разделе вы можете подать заявку на пост Медиа-администратора проекта Sakura Mobile.
+
+Заполните анкету ниже, после рассмотрения руководство свяжется с вами в Telegram.`,
+
+      leader: (org) => `Заявка на пост лидера ${org}
+
+Требования:
+• Адекватность, сдержанность, грамотная письменная речь;
+• Стабильно отыгрывать норму лидера (Не менее 2 часов);
+• Отсутствие серьезных наказаний за последний месяц (варны / баны);
+• Наличие телеграмм с рабочим микрофоном;
+• Иметь 3+ игровой уровень (Обязательно);
+• Реальный возраст 14 лет (Есть исключения);
+• Знание правил и обязанностей лидеров, RP отыгровки и RP терминов`
+    };
+
+    const FORMS = {
+      admin: [
+        { label: 'Ваш игровой никнейм' },
+        { label: 'Игровой уровень' },
+        { label: 'Ваш возраст' },
+        { label: 'Ваш часовой пояс' },
+        { label: 'Ознакомлены ли вы с правилами проекта?' },
+        { label: 'Ознакомлены ли вы с правилами Администрации?' },
+        { label: 'Готовы ли выполнять суточную норму администрации?' },
+      ],
+      media: [
+        { label: 'Ваш игровой никнейм' },
+        { label: 'Игровой уровень' },
+        { label: 'Ваш возраст' },
+        { label: 'Ваш часовой пояс' },
+        { label: 'Ознакомлены ли вы с правилами проекта?' },
+        { label: 'Ознакомлены ли вы с правилами Медиа-администратора?' },
+        { label: 'Готовы ли выполнять суточную норму Медиа-администратора?' },
+      ],
+      leader: [
+        { label: 'Ваш никнейм' },
+        { label: 'Игровой уровень' },
+        { label: 'Имелись ли Варны / Баны?' },
+        { label: 'Ваше имя' },
+        { label: 'Ваш возраст' },
+        { label: 'Ваш часовой пояс' },
+        { label: 'Ваши улучшения', area: true },
+        { label: 'Были ли ранее лидером на нашем проекте?' },
+        { label: 'Ваш средний суточный онлайн' },
+        { label: 'Ссылка на ваш аккаунт телеграмм' },
+      ],
+      helper: [
+        { section: 'IC Информация' },
+        { label: 'Ваш ник-нейм' },
+        { label: 'Игровой уровень' },
+        { label: 'Скриншот статистики (ссылка)' },
+        { label: 'Скриншот истории наказаний (ссылка)' },
+        { label: 'Имелись ли баны/варны' },
+        { label: 'Имелись ли лидерки (если да, какие)' },
+        { label: 'Скриншот истории смены ник-нейма (ссылка)' },
+        { section: 'OOC Информация' },
+        { label: 'Ваше имя' },
+        { label: 'Подробная информация о вас в жизни', area: true },
+        { label: 'Реальный возраст' },
+        { label: 'Суточный онлайн' },
+        { label: 'Страна/Город проживания' },
+        { label: 'Ссылка на страницу VK' },
+        { label: 'Логин Дискорд' },
+      ],
+      complaint: [
+        { label: 'Ваш Nick_Name' },
+        { label: 'Nick_Name администратора' },
+        { label: 'Дата выдачи/получения наказания' },
+        { label: 'Суть жалобы', area: true },
+        { label: 'Доказательства (ссылка на скрин/видео)' },
+      ],
+    };
+
+    const WIKI_TEXTS = {
+      punishments: `НОРМА НАКАЗАНИЙ SAKURA MOBILE
+
+• DM — (деморган 30 минут)
+• DM in GreenZone — (деморган 40-60 минут)
+• DM в интерьере — (деморган 50 минут)
+• DM car — (деморган 10-20 минут)
+• Массовый DM (3+) — (деморган 60 минут / варн / бан 1-3 дня)
+• DM на слете — (деморган 60-90 минут)
+• Помеха на слете недвижимости — (варн)
+• Стрельба в GZ (Зелёной зоне) — (деморган 10 минут)
+• NonRP действия — (деморган 10 минут)
+• NonRP поведение в казино — (деморган 5-10 минут)
+• AFK при аресте/смерти, OFF при аресте — (деморган 30 минут)
+• DM в КПЗ (NonRP cop) — (варн)
+• Использование читов — (бан 31+ дней / чёрный список проекта)
+• Помеха игрокам (AFK на спавне/дороге) — (спавн / кик)
+• Слив склада фракции — (деморган 30 минут)
+• Намеренный слив склада фракции в крупном размере — (варн)
+• Массовые СК у дома семьи — (варн / бан 3 дня)
+• Багоюз — (деморган 60 минут, при повторе варн)
+• Передача аккаунта (в любом виде) — (перманентная блокировка)
+• Продажа/попытка продажи аккаунта — (перманентная блокировка)
+• Продажа / попытка продажи игровой валюты — (перманентная блокировка)
+• Продажа/попытка продажи имущества за реал — (перманентная блокировка)
+• Продажа/попытка продажи читов — (чёрный список проекта)
+• Покупка игровой валюты — (бан 31 день + обнуление; повторно — пермбан)
+• Продажа бизнеса ниже госс.стоимости — (бан 31 дня)
+• Обход системных ограничений через имущество — (бан 31 дня)
+• Название семьи с оскорблением администрации — (бан 1-31 дня)
+• DB — (деморган 20 минут)
+• Team Kill — (деморган 40 минут, при повторении варн)
+• Revenge Kill — (деморган 30 минут)
+• Spawn Kill — (деморган 40 минут)
+• Нарушение ПДД (таран, встречка и т.д) — (деморган 10-20 минут)
+• Срыв МП/Помеха МП — (спавн / кик)
+• Авто-кликер — (бан 3 дня)
+• Срыв набора/помеха на наборе — (кик)
+• Выдача себя за администратора — (мут 60 минут, при повторе бан 3 дня)
+• Угроза баном/варном — (мут 30 минут)
+• Помеха работе администрации — (спавн)
+• Розжиг межнациональной розни — (мут 20-60 минут / бан 1-5 дня)
+• Бот (тир, работа и прочее) — (бан 31 дня)
+• Оскорбительные ник-неймы — (перманентная блокировка)
+• Обход ограничений на передачу валюты — (бан 7-31 дней)
+• Блат на посту лидера/администратора — (бан 31+ дней)
+• Распространение ложных слухов об администрации, клевета — (бан 7-14 дней)
+• MG — (мут 10-20 минут)
+• Использование в IC чат знаки / транслит — (мут 10 минут)
+• Грубый мат, неадекватное поведение в вип чате — (мут 30 минут)
+• Оскорбление родни (в т.ч. "mq") — (мут 180 минут, повтор бан 1-7 дней)
+• Реклама стороннего ресурса — (перманентная блокировка)
+• Флуд — (мут 20 минут) | Флуд (/me /do) — (мут 30 минут)
+• Флуд командами передачи документов — (кик)
+• Слив аккаунта — (перманентная блокировка)
+• Поддержка/реклама сливщиков, продавцов вирт — (бан 31 дн - пермбан + ОЧС Постов)
+• Любое покрывательство (сливщиков, барыг, ЧС-ников) — (бан 31 дн - пермбан)
+• Слив личных данных об игроке / сватинг / травля — (бан 31 дн - пермбан + ОЧС Постов)
+• Музыка в голосовой чат — (мут 10 минут)
+• Рынок в гос. местах (/s) и рабочих чатах (/r, /rr) — (мут 10 минут)
+• Неадекватное поведение в VOICE CHAT — (мут 20-30 минут)`,
+
+      rules: `ОБЩИЕ ПРАВИЛА СЕРВЕРОВ SAKURA ROLEPLAY
+
+1. ОБЩИЕ ПОЛОЖЕНИЯ
+1.1. Любой игрок имеет право в течение 7-ми дней после выдачи наказания обжаловать его в разделе "Жалобы на администрацию".
+1.2. Любой игрок, посетивший проект Sakura RolePlay, автоматически считается ознакомленным со всеми правилами.
+1.3. Правила действуют на всех игроков независимо от статуса.
+1.4. Правила могут быть изменены руководством проекта.
+1.5. Общепризнанный язык сервера — русский. Общение в IC чатах проходит исключительно на русском языке | Устное предупреждение / Мут 20 мин.
+
+2. НИК ИГРОКА
+2.1. Формат ника: "Имя_Фамилия", первые буквы заглавные.
+2.2. С Non-RP ником невозможно получить повышение в организациях.
+2.3. Имя и фамилия не должны нести смысловой нагрузки (Запрещено: Vladik_Pushka, Katya_Krasivaya). Исключения: Grozniy и т.д.
+2.4. Запрещены цифры и любые знаки, кроме латинского алфавита.
+2.5. Оскорбительные и нецензурные слова в нике | Принудительная смена / Перманентная блокировка.
+2.6. Запрещены ники, повторяющие существующие или похожие по написанию (L малая вместо i большой).
+2.7. Запрещены ники, похожие на ники администраторов и медиа-личностей.
+
+3. ИГРОВОЙ АККАУНТ
+3.1. Игрок самостоятельно отвечает за сохранность аккаунта и имущества.
+3.2. Рекомендуется привязка к e-mail адресу.
+3.3. Администрация не восстанавливает удалённые аккаунты и не меняет пароли/почту.
+3.4. Покупка/продажа виртов, аккаунтов, имущества за реал | Перманентная блокировка / ЧСП (покупка виртов — бан 31 день + обнуление).
+3.4.1. Попытка покупки валюты/имущества | Блокировка 14 дней + ЧС постов.
+3.5. Приобретение игровой валюты не через официальный сайт | Бан 31 день + обнуление.
+3.6. Продажа/передача/покупка/угон аккаунта | Перманентный бан.
+3.7. Запрещено иметь бизнес на мультиаккаунтах, если он есть на основе (основа — 31 день, твинк — пермбан). Лидерам строго запрещено играть на мультиаккаунтах.
+3.8. Запрещено участвовать в конкурсах сторонних групп с продажей вирт/аккаунтов/читов.
+3.9. Запрещён обмен валюты/имущества между серверами | Перманентная блокировка.
+3.10. Покрывательство игроков, наносящих серьёзный вред проекту | Перманентная блокировка / ЧСП.`,
+
+      helpers: `ПРАВИЛА И ОБЯЗАННОСТИ АГЕНТОВ ПОДДЕРЖКИ
+
+1.01. Агент поддержки — игрок, отвечающий на вопросы игроков и помогающий понять внутриигровые системы.
+1.02. Руководство: ГА, зГА, ГС, зГС и следящие администраторы.
+1.03. Повышение на модератора — после проверки работы и логов при выполнении требований (минимум 10 дней на посту и 500 ответов) с одобрения ГС и ГА.
+1.05. Агент поддержки имеет право на выходные или отпуск с одобрения ГС/зГС.
+1.06–1.07. Работает система выговоров; снимается по итогам активности решением ГС/зГС.
+1.08. Агент поддержки является IC персонажем и подчиняется общим правилам серверов.
+
+ОСНОВНЫЕ ПРАВИЛА
+2.01. У каждого игрового помощника есть 3 попытки пройти тестирование на знание правил.
+2.03. При уходе ПСЖ или снятии за нарушения может быть выдан бан до 14 дней (если отстоял более 10 дней и ушёл ПСЖ — бан не выдаётся).
+2.04. Запрещено занимать любые другие должности на проекте (лидер, зам, админ).
+2.05. Запрещено менять никнейм без разрешения ГА.
+2.06. Запрещено давать некорректные ответы в репорт ("Уточните", "РП путем"). Ответ должен быть понятным и доходчивым.
+2.07. Обязательно соблюдать субординацию к игрокам и коллегам.
+2.08. Обязательна привязка аккаунта к Telegram, e-mail и установка секретного кода / Google Authenticator.`,
+
+      rp: `ROLE PLAY ТЕРМИНЫ SAKURA MOBILE
+
+Основные понятия:
+• RP (Role Play) — ролевая игра по ролям, оценка виртуального мира как реальной жизни.
+• NRP (NonRP) — всё, что выходит за рамки игры по ролям.
+• OOC (Out Of Character) — процесс, не касающийся игрового персонажа (NonRP чат, диалоги с админами).
+• IC (In Character) — всё, что касается персонажа (RP мир, RP чат, отыгровки).
+
+Основные термины:
+• MG (MetaGaming) — использование OOC информации в IC процессе.
+• DM (DeathMatch) — убийство или нанесение урона без веской IC причины.
+• DB (DriveBy) — намеренное убийство/урон транспортом без IC причины.
+• TK (Team Kill) — убийство члена своей или союзной фракции.
+• SK (Spawn Kill) — убийство/урон на месте появления игрока или титульной территории фракции.
+• RK (Revenge Kill) — убийство с целью мести, возвращение на место смерти в течение 15 минут.
+• PG (PowerGaming) — присвоение персонажу нереальных свойств, отсутствие страха за жизнь.
+• Mass DM — убийство или урон без IC причины 3+ игрокам.
+
+Дополнительные понятия:
+• FF (Friendly Fire) — стрельба/урон по союзникам без убийства.
+• ЗЗ (Зеленая Зона) — зоны и интерьеры, где запрещено оружие и нанесение урона.
+• FR (Fast Reloading) — быстрая перезарядка багом.
+• FM (Fast Moving) — быстрое передвижение багом.
+• BH (Bunny Hop) — бег с постоянными прыжками.
+• WH (Wheel Hopping) — прыжки с мото/вело на большой скорости.
+• CK (Character Kill) — RP убийство персонажа.
+• AFK (Away From Keyboard) — бездействие игрока.
+• GM (God Mode) — режим бессмертия.
+• LVL (Level) — игровой уровень (прописка в области).`
+    };
+
+    function showScreen(view, title = '') {
+      const isHome = view === 'home';
+      document.getElementById('screen-home').classList.toggle('hidden', !isHome);
+      document.getElementById('screen-sub').classList.toggle('hidden', isHome);
+      if (isHome) return;
+
+      document.getElementById('subTitle').textContent = title;
+      ['status', 'leader-orgs', 'info', 'form', 'done', 'my-apps', 'wiki'].forEach(v => {
+        document.getElementById('view-' + v)?.classList.toggle('hidden', v !== view);
+      });
+
+      document.getElementById('btnBack').onclick = () => {
+        if (view === 'form') {
+          showScreen('info', document.getElementById('subTitle').textContent);
+        } else if (view === 'info' && state.position === 'leader') {
+          showScreen('leader-orgs', 'Выбор организации');
+        } else {
+          showScreen('home');
+        }
+      };
+    }
+
+    async function api(path, opts = {}) {
+      const initData = tg?.initData || '';
+      const res = await fetch(path, {
+        ...opts,
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Telegram-Init-Data': initData,
+          ...(opts.headers || {}),
+        },
+      });
+      return res.json();
+    }
+
+    function renderOpenRecruits() {
+      const s = state.status;
+      const box = document.getElementById('openRecruitList');
+      if (!s) return;
+      const items = [];
+      for (const [org, open] of Object.entries(s.leader || {})) {
+        if (open) items.push({ icon: SVG_ICONS.crown, title: `Лидер: ${org}`, sub: 'Заявки открыты', go: 'leader_direct', org });
+      }
+      if (s.admin) items.push({ icon: SVG_ICONS.shield, title: 'Администратор проекта', sub: 'Набор открыт', go: 'admin' });
+      if (s.helper) items.push({ icon: SVG_ICONS.sakura, title: 'Игровой помощник', sub: 'Набор открыт', go: 'helper' });
+      if (s.media) items.push({ icon: SVG_ICONS.media, title: 'Медиа-администратор', sub: 'Набор открыт', go: 'media' });
+
+      if (!items.length) {
+        box.innerHTML = '<div class="recruit-sub">Сейчас все наборы закрыты. Следите за рассылкой!</div>';
+        return;
+      }
+
+      box.innerHTML = items.slice(0, 3).map(it => `
+        <div class="recruit-item">
+          <div class="recruit-left">
+            <div class="round-ico">${it.icon}</div>
+            <div style="min-width:0">
+              <div class="recruit-name">${it.title}</div>
+              <div class="recruit-sub">${it.sub}</div>
+            </div>
+          </div>
+          <button class="btn-more" data-quick="${it.go}" data-org="${it.org || ''}">Подробнее</button>
+        </div>
+      `).join('');
+
+      box.querySelectorAll('[data-quick]').forEach(btn => {
+        btn.onclick = () => {
+          const q = btn.dataset.quick;
+          if (q === 'leader_direct') {
+            state.position = 'leader';
+            state.org = btn.dataset.org;
+            document.getElementById('infoText').textContent = INFO_TEXTS.leader(state.org);
+            document.getElementById('btnContinue').onclick = () => openForm();
+            showScreen('info', `Лидер — ${state.org}`);
+          } else {
+            openPositionFlow(q);
+          }
+        };
+      });
+    }
+
+    function renderAllStatus() {
+      const s = state.status;
+      if (!s) return;
+      let html = `
+        <div class="recruit-item"><div class="recruit-name">Администратор</div><span class="badge-status ${s.admin ? 'st-approved' : 'st-rejected'}">${s.admin ? 'Открыто' : 'Закрыто'}</span></div>
+        <div class="recruit-item"><div class="recruit-name">Игровой помощник</div><span class="badge-status ${s.helper ? 'st-approved' : 'st-rejected'}">${s.helper ? 'Открыто' : 'Закрыто'}</span></div>
+        <div class="recruit-item"><div class="recruit-name">Медиа-администратор</div><span class="badge-status ${s.media ? 'st-approved' : 'st-rejected'}">${s.media ? 'Открыто' : 'Закрыто'}</span></div>
+        <div class="sec-divider">Лидеры организаций</div>
+      `;
+      for (const [org, open] of Object.entries(s.leader || {})) {
+        html += `<div class="recruit-item"><div class="recruit-name">${org}</div><span class="badge-status ${open ? 'st-approved' : 'st-rejected'}">${open ? 'Открыто' : 'Закрыто'}</span></div>`;
+      }
+      document.getElementById('statusBox').innerHTML = html;
+    }
+
+    function renderOrgs() {
+      const s = state.status?.leader || {};
+      const box = document.getElementById('orgsBox');
+      const orgs = Object.keys(s);
+      box.innerHTML = orgs.map(org => {
+        const open = s[org];
+        return `<button class="org-btn" data-org="${org}" ${open ? '' : 'disabled'}>
+          <span>${org}</span>
+          <span class="badge-status ${open ? 'st-approved' : 'st-rejected'}">${open ? 'Открыто' : 'Закрыто'}</span>
+        </button>`;
+      }).join('');
+      box.querySelectorAll('[data-org]').forEach(btn => {
+        btn.onclick = () => {
+          state.org = btn.dataset.org;
+          document.getElementById('infoText').textContent = INFO_TEXTS.leader(state.org);
+          document.getElementById('btnContinue').onclick = () => openForm();
+          showScreen('info', `Лидер — ${state.org}`);
+        };
+      });
+    }
+
+    function openForm() {
+      const fields = FORMS[state.position] || [];
+      const box = document.getElementById('formFields');
+      let num = 0;
+      box.innerHTML = fields.map(f => {
+        if (f.section) return `<div class="sec-divider">${f.section}</div>`;
+        num++;
+        const input = f.area
+          ? `<textarea class="fld" data-lbl="${num}. ${f.label}" placeholder="Введите ответ..."></textarea>`
+          : `<input class="fld" data-lbl="${num}. ${f.label}" placeholder="Введите ответ..." />`;
+        return `<label class="fld-lbl">${num}. ${f.label}</label>${input}`;
+      }).join('');
+      document.getElementById('formMsg').textContent = '';
+      showScreen('form', 'Заполнение анкеты');
+    }
+
+    async function openPositionFlow(go) {
+      if (!state.status) state.status = await api('/api/status');
+      state.position = go;
+      state.org = null;
+
+      if (go === 'admin') {
+        if (!state.status.admin) return alert('Заявки на Администратора сейчас закрыты');
+        document.getElementById('infoText').textContent = INFO_TEXTS.admin;
+        document.getElementById('btnContinue').onclick = () => openForm();
+        showScreen('info', 'Администратор');
+      } else if (go === 'helper') {
+        if (!state.status.helper) return alert('Заявки на Игрового помощника сейчас закрыты');
+        document.getElementById('infoText').textContent = INFO_TEXTS.helper;
+        document.getElementById('btnContinue').onclick = () => openForm();
+        showScreen('info', 'Игровой помощник');
+      } else if (go === 'media') {
+        if (!state.status.media) return alert('Заявки на Медиа-админа сейчас закрыты');
+        document.getElementById('infoText').textContent = INFO_TEXTS.media;
+        document.getElementById('btnContinue').onclick = () => openForm();
+        showScreen('info', 'Медиа-админ');
+      } else if (go === 'complaint') {
+        document.getElementById('infoText').textContent = INFO_TEXTS.complaint;
+        document.getElementById('btnContinue').onclick = () => openForm();
+        showScreen('info', 'Жалоба на администрацию');
+      } else if (go === 'leader') {
+        const any = Object.values(state.status.leader || {}).some(Boolean);
+        if (!any) return alert('Заявки на Лидера сейчас закрыты');
+        renderOrgs();
+        showScreen('leader-orgs', 'Выбор организации');
+      }
+    }
+
+    async function loadMyApps() {
+      showScreen('my-apps', 'Мои заявки');
+      const box = document.getElementById('myAppsBox');
+      box.innerHTML = '<div class="recruit-sub">Загрузка...</div>';
+      try {
+        const res = await api('/api/my_apps');
+        const items = res.items || [];
+        if (!items.length) {
+          box.innerHTML = '<div class="recruit-sub">У вас пока нет отправленных заявок.</div>';
+          return;
+        }
+        const stMap = {
+          pending: ['На рассмотрении', 'st-pending'],
+          approved: ['Одобрено', 'st-approved'],
+          rejected: ['Отказано', 'st-rejected'],
+        };
+        box.innerHTML = items.map(it => {
+          const [stText, stCls] = stMap[it.status] || ['На рассмотрении', 'st-pending'];
+          const dt = (it.date || '').slice(0, 16).replace('T', ' ');
+          return `
+            <div class="recruit-item" style="align-items:flex-start">
+              <div>
+                <div class="recruit-name">${it.label}</div>
+                <div class="recruit-sub">${dt}</div>
+              </div>
+              <span class="badge-status ${stCls}">${stText}</span>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        box.innerHTML = '<div class="err">Не удалось загрузить заявки</div>';
+      }
+    }
+
+    function renderWiki() {
+      const q = (document.getElementById('wikiSearch').value || '').trim().toLowerCase();
+      const box = document.getElementById('wikiContent');
+
+      if (state.wikiTab === 'leaders') {
+        const ll = state.status?.leaders_list || { gos: [], opg: [] };
+        const renderGroup = (title, arr) => {
+          const filtered = arr.filter(x => !q || x.org.toLowerCase().includes(q) || x.nick.toLowerCase().includes(q));
+          if (!filtered.length) return '';
+          return `<div class="sec-divider">${title}</div>` + filtered.map(x => `
+            <div class="leader-card">
+              <div class="leader-org">${x.org}</div>
+              <div class="leader-nick">${x.nick}</div>
+              <div class="leader-meta">${x.term}<br>${x.warns}</div>
+            </div>
+          `).join('');
+        };
+        box.innerHTML = renderGroup('Государственные организации', ll.gos || []) +
+                        renderGroup('Нелегальные организации', ll.opg || []) ||
+                        '<div class="glass-card recruit-sub">Ничего не найдено</div>';
+        return;
+      }
+
+      const raw = WIKI_TEXTS[state.wikiTab] || '';
+      if (!q) {
+        box.innerHTML = `<div class="quote-box">${raw}</div>`;
+        return;
+      }
+      const lines = raw.split('\n').filter(l => l.toLowerCase().includes(q));
+      box.innerHTML = `<div class="quote-box">${lines.length ? lines.join('\n\n') : 'По вашему запросу ничего не найдено.'}</div>`;
+    }
+
+    document.querySelectorAll('#wikiTabs .tab').forEach(tab => {
+      tab.onclick = () => {
+        document.querySelectorAll('#wikiTabs .tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        state.wikiTab = tab.dataset.tab;
+        renderWiki();
+      };
+    });
+    document.getElementById('wikiSearch').oninput = renderWiki;
+
+    document.getElementById('btnSubmit').onclick = async () => {
+      const inputs = [...document.querySelectorAll('#formFields [data-lbl]')];
+      if (inputs.some(inp => !inp.value.trim())) {
+        document.getElementById('formMsg').innerHTML = '<span class="err">Заполните все поля!</span>';
+        return;
+      }
+      const text = inputs.map(inp => `${inp.dataset.lbl}: ${inp.value.trim()}`).join('\n');
+      const btn = document.getElementById('btnSubmit');
+      btn.disabled = true;
+      try {
+        const res = await api('/api/apply', {
+          method: 'POST',
+          body: JSON.stringify({ position: state.position, org: state.org, text }),
+        });
+        if (res.ok) {
+          showScreen('done', 'Готово');
+        } else {
+          document.getElementById('formMsg').innerHTML = `<span class="err">${res.error || 'Ошибка отправки'}</span>`;
+        }
+      } catch (e) {
+        document.getElementById('formMsg').innerHTML = '<span class="err">Ошибка сети</span>';
+      }
+      btn.disabled = false;
+    };
+
+    document.querySelectorAll('[data-go]').forEach(el => {
+      el.onclick = async () => {
+        const go = el.dataset.go;
+        if (go === 'home') return showScreen('home');
+        if (go === 'status') {
+          showScreen('status', 'Все наборы');
+          if (!state.status) state.status = await api('/api/status');
+          renderAllStatus();
+          return;
+        }
+        if (go === 'my-apps') return loadMyApps();
+        if (go === 'wiki') {
+          showScreen('wiki', 'База знаний');
+          if (!state.status) state.status = await api('/api/status');
+          renderWiki();
+          return;
+        }
+        await openPositionFlow(go);
+      };
+    });
+
+    (async () => {
+      const u = tg?.initDataUnsafe?.user;
+      if (u) {
+        const name = [u.first_name, u.last_name].filter(Boolean).join(' ') || u.username || 'Игрок';
+        document.getElementById('userName').textContent = name;
+        document.getElementById('userIdText').textContent = `ID: ${u.id}`;
+        const av = document.getElementById('userAvatar');
+        if (u.photo_url) {
+          av.innerHTML = `<img src="${u.photo_url}" alt="" />`;
+        } else {
+          av.textContent = name.charAt(0).toUpperCase();
+        }
+      }
+      try {
+        state.status = await api('/api/status');
+        if (u && state.status?.stats?.admin_id === u.id) {
+          document.getElementById('adminCrown').classList.remove('hidden');
+        }
+        document.getElementById('statUsers').textContent = state.status?.stats?.users ?? '0';
+        document.getElementById('statApps').textContent = state.status?.stats?.apps ?? '0';
+        renderOpenRecruits();
+      } catch (_) {}
+    })();
+  </script>
+</body>
+</html>
