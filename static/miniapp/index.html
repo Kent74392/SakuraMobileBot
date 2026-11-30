@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Sakura Mobile — Форум</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg-void: #08040e;
+      --bg-card: linear-gradient(155deg, rgba(50, 22, 76, 0.76) 0%, rgba(16, 8, 28, 0.95) 100%);
+      --neon-pink: #f45db8;
+      --neon-rose: #ff7ad1;
+      --neon-purple: #9333ea;
+      --border-dim: rgba(244, 93, 184, 0.28);
+      --border-lit: rgba(255, 130, 214, 0.72);
+      --text: #ffffff;
+      --muted: #b7a4ce;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background:
+        radial-gradient(circle at 18% 36%, rgba(147, 51, 234, 0.16), transparent 52%),
+        radial-gradient(circle at 84% 72%, rgba(244, 93, 184, 0.15), transparent 52%),
+        var(--bg-void);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 84px;
+      overflow-x: hidden;
+    }
+
+    /* ==================== ВЕРХНИЙ АРТ ==================== */
+    .hero {
+      position: relative;
+      height: 176px;
+      padding: 18px 16px 0;
+      overflow: hidden;
+      background: linear-gradient(180deg, #280c40 0%, #160725 65%, #08040e 100%);
+    }
+    .hero-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .hero::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 48px;
+      background: linear-gradient(180deg, rgba(8, 4, 14, 0) 0%, #08040e 100%);
+      pointer-events: none;
+    }
+
+    .hero-top-bar {
+      position: relative;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-row { display: flex; align-items: center; gap: 10px; }
+    .sakura-emblem {
+      width: 44px; height: 44px; flex-shrink: 0;
+      filter: drop-shadow(0 0 14px rgba(255, 110, 198, 0.8));
+    }
+    .brand-title {
+      font-size: 1.42rem; font-weight: 800; font-style: italic; line-height: 1.02;
+      background: linear-gradient(180deg, #ffffff 10%, #ffc2eb 62%, #f45db8 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .brand-sub {
+      position: relative; z-index: 3;
+      margin-top: 8px; font-size: 0.8rem; color: #f2e2ff;
+    }
+
+    .auth-mini-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .pill-btn {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-lit);
+      background: rgba(66, 24, 102, 0.78);
+      color: #fff;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pill-btn.primary {
+      background: linear-gradient(90deg, #9d28b8 0%, #df42a8 100%);
+      border-color: transparent;
+    }
+    .pill-btn.admin-glow {
+      background: linear-gradient(90deg, #be123c 0%, #e11d48 100%);
+      border-color: rgba(254, 205, 211, 0.5);
+    }
+
+    .container { padding: 0 14px; position: relative; z-index: 4; margin-top: -10px; }
+
+    /* ==================== КАТЕГОРИИ (СВОРАЧИВАЕМЫЕ) ==================== */
+    .category-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-dim);
+      border-radius: 20px;
+      margin-bottom: 12px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 190, 235, 0.22);
+    }
+
+    .category-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 15px;
+      cursor: pointer;
+      background: linear-gradient(90deg, rgba(244, 93, 184, 0.16), rgba(147, 51, 234, 0.08));
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      user-select: none;
+    }
+    .category-title {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: #ffd6f4;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .chev {
+      font-size: 0.85rem;
+      color: var(--neon-rose);
+      transition: transform 0.2s ease;
+    }
+    .category-box.collapsed .chev { transform: rotate(-90deg); }
+    .category-box.collapsed .category-body { display: none; }
+
+    .forum-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 15px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    .forum-row:first-child { border-top: none; }
+    .forum-row:active { background: rgba(244, 93, 184, 0.12); }
+
+    .forum-row-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .forum-ico {
+      width: 36px; height: 36px; border-radius: 11px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 30% 25%, rgba(244, 93, 184, 0.35), rgba(88, 28, 135, 0.3));
+      border: 1px solid rgba(244, 114, 198, 0.4);
+      font-size: 0.95rem;
+    }
+    .forum-row-title { font-size: 0.9rem; font-weight: 700; color: #fff; }
+    .forum-row-sub { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+    .row-arr { color: rgba(220, 198, 245, 0.7); font-size: 1.05rem; }
+
+    /* ==================== ТЕМЫ И ОТВЕТЫ ==================== */
+    .topbar {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 14px;
+      position: sticky; top: 0; z-index: 25;
+      background: rgba(8, 4, 14, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-dim);
+    }
+    .btn-back {
+      background: rgba(244, 93, 184, 0.18);
+      border: 1px solid var(--border-lit);
+      color: #fff; border-radius: 11px;
+      padding: 6px 11px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+    }
+    .topbar-title { font-size: 0.98rem; font-weight: 800; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .section-wrap { padding: 12px 14px 0; }
+    .btn-grad {
+      display: block; width: 100%; border: none; border-radius: 999px;
+      padding: 12px 16px; font-size: 0.9rem; font-weight: 800; color: #fff;
+      background: linear-gradient(90deg, #9d28b8 0%, #df42a8 55%, #f46cc4 100%);
+      box-shadow: 0 6px 20px rgba(223, 66, 168, 0.36);
+      cursor: pointer; margin-bottom: 12px;
+    }
+
+    .thread-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-dim);
+      border-radius: 16px;
+      padding: 12px 13px;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+    .thread-card.pinned { border-left: 3px solid var(--neon-rose); }
+    .thread-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 5px; }
+    .tag-pill {
+      font-size: 0.66rem; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+      background: rgba(244, 93, 184, 0.24); border: 1px solid rgba(255, 130, 214, 0.5); color: #ffd6f4;
+    }
+    .thread-title { font-size: 0.94rem; font-weight: 800; color: #fff; margin-bottom: 4px; }
+    .thread-meta { font-size: 0.74rem; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .post-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-dim);
+      border-radius: 16px;
+      padding: 12px 13px;
+      margin-bottom: 10px;
+    }
+    .post-author-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .post-text { font-size: 0.88rem; line-height: 1.48; white-space: pre-line; color: #f8efff; }
+
+    /* ==================== РОЛИ И БАННЕРЫ ==================== */
+    .role-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+    }
+    .role-user { background: linear-gradient(90deg, #4b2b73, #2c1647); }
+    .role-legend { background: linear-gradient(90deg, #db2777, #f472b6); }
+    .role-mod { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+    .role-admin { background: linear-gradient(90deg, #1d4ed8, #3b82f6); }
+    .role-gs { background: linear-gradient(90deg, #0ea5e9, #7dd3fc); color: #061826; text-shadow: none; }
+    .role-zgs { background: linear-gradient(90deg, #0284c7, #bae6fd); color: #061826; text-shadow: none; }
+    .role-senior-admin { background: linear-gradient(90deg, #172554, #1e40af); }
+    .role-zga { background: linear-gradient(90deg, #16a34a, #86efac); color: #072110; text-shadow: none; }
+    .role-ga { background: linear-gradient(90deg, #15803d, #4ade80); color: #072110; text-shadow: none; }
+    .role-spec { background: linear-gradient(90deg, #b91c1c, #ef4444); }
+    .role-red { background: linear-gradient(90deg, #991b1b, #f43f5e); }
+    .role-media { background: linear-gradient(90deg, #ea580c, #fdba74); color: #240e02; text-shadow: none; }
+
+    /* ==================== ПРОФИЛЬ ==================== */
+    .profile-banner {
+      border-radius: 20px;
+      padding: 18px 15px;
+      border: 1px solid var(--border-lit);
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 12px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+    }
+    .profile-banner::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(8, 4, 14, 0.25) 0%, rgba(8, 4, 14, 0.86) 100%);
+      pointer-events: none;
+    }
+    .profile-banner-inner { position: relative; z-index: 2; display: flex; align-items: center; gap: 13px; }
+    .profile-ava {
+      width: 62px; height: 62px; border-radius: 50%; flex-shrink: 0;
+      background: rgba(14, 6, 26, 0.85);
+      border: 2px solid rgba(255, 175, 232, 0.85);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.45rem; font-weight: 800; color: #ffb8e7;
+    }
+    .stats-grid-4 {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px;
+    }
+    .stat-box {
+      background: var(--bg-card); border: 1px solid var(--border-dim);
+      border-radius: 14px; padding: 10px 12px; text-align: center;
+    }
+    .stat-box-val { font-size: 1.08rem; font-weight: 800; color: #ffd6f4; }
+    .stat-box-lbl { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+    /* ==================== ФОРМЫ И НИЖНИЙ БАР ==================== */
+    .card-panel {
+      background: var(--bg-card); border: 1px solid var(--border-dim);
+      border-radius: 18px; padding: 14px; margin-bottom: 12px;
+    }
+    label.lbl { display: block; font-size: 0.78rem; color: var(--muted); margin: 10px 0 5px; font-weight: 700; }
+    input.inp, textarea.inp, select.inp {
+      width: 100%; border-radius: 12px; border: 1px solid var(--border-dim);
+      background: rgba(12, 5, 22, 0.95); color: #fff; padding: 10px 12px; font-size: 0.9rem; outline: none;
+    }
+    input.inp:focus, textarea.inp:focus, select.inp:focus { border-color: var(--neon-rose); }
+    textarea.inp { min-height: 88px; resize: vertical; }
+
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      background: rgba(12, 5, 22, 0.96);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border-lit);
+      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+    }
+    .nav-btn {
+      background: transparent; border: none; color: var(--muted);
+      font-size: 0.74rem; font-weight: 700; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+    .nav-btn.active { color: #ff9ee2; }
+
+    .hidden { display: none !important; }
+    .err { color: #fda4af; font-size: 0.82rem; margin-top: 8px; }
+    .ok { color: #86efac; font-size: 0.82rem; margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+  <!-- ШАПКА -->
+  <div class="hero">
+    <svg class="hero-art" viewBox="0 0 400 180" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <radialGradient id="sakuraMoon" cx="76%" cy="35%" r="48%">
+          <stop offset="0%" stop-color="#ffd6f4" stop-opacity="0.9"/>
+          <stop offset="45%" stop-color="#f45db8" stop-opacity="0.45"/>
+          <stop offset="100%" stop-color="#08040e" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="neonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#ff99e2"/>
+          <stop offset="55%" stop-color="#f45db8"/>
+          <stop offset="100%" stop-color="#a855f7"/>
+        </linearGradient>
+      </defs>
+      <rect width="400" height="180" fill="url(#sakuraMoon)"/>
+      <circle cx="305" cy="58" r="44" fill="#ffd6f4" opacity="0.82"/>
+    </svg>
+
+    <div class="hero-top-bar">
+      <div class="brand-row" onclick="openHome()" style="cursor:pointer">
+        <svg class="sakura-emblem" viewBox="0 0 100 100" fill="none">
+          <g transform="translate(50,50)">
+            <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)"/>
+            <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(72)"/>
+            <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(144)"/>
+            <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(216)"/>
+            <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(288)"/>
+            <circle cx="0" cy="0" r="6.5" fill="#1e0b36"/>
+          </g>
+        </svg>
+        <div class="brand-title">Sakura<br>Forum</div>
+      </div>
+
+      <div class="auth-mini-btns" id="headerAuthArea"></div>
+    </div>
+
+    <div class="brand-sub">Официальный форум проекта Sakura Mobile ♡</div>
+  </div>
+
+  <!-- ГЛАВНЫЙ ЭКРАН ФОРУМА -->
+  <div id="view-home" class="container">
+    <!-- Категория 1: Главная -->
+    <div class="category-box" id="cat-main">
+      <div class="category-header" onclick="toggleCategory('cat-main')">
+        <div class="category-title">🌸 Главная</div>
+        <div class="chev">▾</div>
+      </div>
+      <div class="category-body">
+        <div class="forum-row" onclick="openSection('news', null, 'Новости')">
+          <div class="forum-row-left">
+            <div class="forum-ico">📢</div>
+            <div>
+              <div class="forum-row-title">Новости</div>
+              <div class="forum-row-sub">Объявления и обновления проекта</div>
+            </div>
+          </div>
+          <div class="row-arr">›</div>
+        </div>
+        <div class="forum-row" onclick="openSection('suggestions', null, 'Предложения по улучшению')">
+          <div class="forum-row-left">
+            <div class="forum-ico">💡</div>
+            <div>
+              <div class="forum-row-title">Предложения по улучшению</div>
+              <div class="forum-row-sub">Идеи игроков, голосование и обсуждения</div>
+            </div>
+          </div>
+          <div class="row-arr">›</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Категория 2: Игровые сервера -->
+    <div class="category-box" id="cat-servers">
+      <div class="category-header" onclick="toggleCategory('cat-servers')">
+        <div class="category-title">🖥 Игровые сервера</div>
+        <div class="chev">▾</div>
+      </div>
+      <div class="category-body">
+        <div class="forum-row" onclick="openSection('server_rules', null, 'Правила серверов')">
+          <div class="forum-row-left">
+            <div class="forum-ico">📜</div>
+            <div>
+              <div class="forum-row-title">Правила серверов</div>
+              <div class="forum-row-sub">Регламент и нормы поведения</div>
+            </div>
+          </div>
+          <div class="row-arr">›</div>
+        </div>
+        <div class="forum-row" onclick="openServerOne()">
+          <div class="forum-row-left">
+            <div class="forum-ico">🌸</div>
+            <div>
+              <div class="forum-row-title">Sakura Mobile #1</div>
+              <div class="forum-row-sub">Жалобы, Гос. организации, ОПГ, Лидеры</div>
+            </div>
+          </div>
+          <div class="row-arr">›</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ВНУТРЕННИЕ ЭКРАНЫ -->
+  <div id="view-sub" class="hidden">
+    <div class="topbar">
+      <button class="btn-back" id="subBackBtn">← Назад</button>
+      <div class="topbar-title" id="subTitle">Раздел</div>
+    </div>
+    <div class="section-wrap" id="subContent"></div>
+  </div>
+
+  <!-- НИЖНЯЯ ПАНЕЛЬ НАВИГАЦИИ -->
+  <div class="bottom-nav">
+    <button class="nav-btn active" id="navHome" onclick="openHome()">
+      <span>🏠</span>
+      <span>Форум</span>
+    </button>
+    <button class="nav-btn" id="navProfile" onclick="openMyProfile()">
+      <span>👤</span>
+      <span>Профиль</span>
+    </button>
+    <button class="nav-btn" id="navPanel" onclick="openAdminPanel()">
+      <span>⚙️</span>
+      <span>Панель</span>
+    </button>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.setHeaderColor) tg.setHeaderColor('#280c40');
+      if (tg.setBackgroundColor) tg.setBackgroundColor('#08040e');
+      tg.BackButton.onClick(() => handleBack());
+    }
+
+    const SESSION_KEY = 'sakura_forum_session_token';
+    const state = {
+      account: null,
+      rolesCatalog: [],
+      gosOrgs: [],
+      opgOrgs: [],
+      leaderOpen: {},
+      threads: [],
+      usersList: [],
+      navStack: [],
+      currentView: 'home',
+      currentSection: null,
+      currentOrg: null,
+      currentThreadId: null,
+      profileNick: null,
+    };
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function roleBadgeHtml(roleObj) {
+      const r = roleObj || { name: 'Пользователь', color: 'role-user' };
+      return `<span class="role-badge ${escapeHtml(r.color)}">${escapeHtml(r.name)}</span>`;
+    }
+
+    function getRoleMetaById(id) {
+      return state.rolesCatalog.find(r => r.id === id) || { id: 'user', name: 'Пользователь', color: 'role-user' };
+    }
+
+    function notifyUser(msg) {
+      if (tg && tg.showAlert) {
+        tg.showAlert(msg);
+      } else {
+        alert(msg);
+      }
+    }
+
+    function syncBackButton() {
+      if (!tg || !tg.BackButton) return;
+      if (state.currentView === 'home' && state.navStack.length === 0) {
+        tg.BackButton.hide();
+      } else {
+        tg.BackButton.show();
+      }
+    }
+
+    async function api(path, opts = {}) {
+      const token = localStorage.getItem(SESSION_KEY) || '';
+      const res = await fetch(path, {
+        ...opts,
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Telegram-Init-Data': tg?.initData || '',
+          'X-Forum-Session': token,
+          ...(opts.headers || {}),
+        },
+      });
+      return res.json();
+    }
+
+    async function refreshBoot() {
+      const data = await api('/api/boot');
+      if (data.ok) {
+        state.account = data.account;
+        state.rolesCatalog = data.roles_catalog || [];
+        state.gosOrgs = data.gos_orgs || [];
+        state.opgOrgs = data.opg_orgs || [];
+        state.leaderOpen = data.leader_open || {};
+        state.threads = data.threads || [];
+        state.usersList = data.users_list || [];
+      }
+      renderHeaderAuth();
+      renderNavActive();
+    }
+
+    function renderHeaderAuth() {
+      const box = document.getElementById('headerAuthArea');
+      if (state.account) {
+        const admBtn = state.account.is_admin
+          ? `<button class="pill-btn admin-glow" onclick="openAdminPanel()">Панель</button>`
+          : '';
+        box.innerHTML = `
+          ${admBtn}
+          <button class="pill-btn primary" onclick="openMyProfile()">${escapeHtml(state.account.nickname)}</button>
+          <button class="pill-btn" onclick="doLogout()">Выход</button>
+        `;
+      } else {
+        box.innerHTML = `
+          <button class="pill-btn primary" onclick="openAuth('register')">Регистрация</button>
+          <button class="pill-btn" onclick="openAuth('login')">Вход</button>
+        `;
+      }
+    }
+
+    function renderNavActive() {
+      document.getElementById('navHome').classList.toggle('active', state.currentView === 'home');
+      document.getElementById('navProfile').classList.toggle('active', state.currentView === 'profile');
+      document.getElementById('navPanel').classList.toggle('active', state.currentView === 'admin');
+    }
+
+    function toggleCategory(id) {
+      document.getElementById(id)?.classList.toggle('collapsed');
+    }
+
+    function pushView(fn) {
+      state.navStack.push(fn);
+      syncBackButton();
+    }
+
+    function handleBack() {
+      state.navStack.pop();
+      const prev = state.navStack.pop();
+      if (prev) {
+        prev();
+      } else {
+        openHome();
+      }
+    }
+
+    document.getElementById('subBackBtn').onclick = handleBack;
+
+    function showSub(title, htmlStr, viewTag) {
+      state.currentView = viewTag;
+      document.getElementById('view-home').classList.add('hidden');
+      document.getElementById('view-sub').classList.remove('hidden');
+      document.getElementById('subTitle').textContent = title;
+      document.getElementById('subContent').innerHTML = htmlStr;
+      renderNavActive();
+      syncBackButton();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openHome() {
+      state.navStack = [];
+      state.currentView = 'home';
+      document.getElementById('view-sub').classList.add('hidden');
+      document.getElementById('view-home').classList.remove('hidden');
+      renderNavActive();
+      syncBackButton();
+    }
+
+    // ==================== АВТОРИЗАЦИЯ ====================
+    function openAuth(mode = 'login') {
+      const render = () => {
+        const isReg = mode === 'register';
+        showSub(
+          isReg ? 'Регистрация на форуме' : 'Вход в аккаунт',
+          `
+          <div class="card-panel">
+            <label class="lbl">Игровой Nickname</label>
+            <input class="inp" id="authNick" placeholder="Например: Kent_Sakura" />
+            <label class="lbl">Пароль</label>
+            <input class="inp" type="password" id="authPass" placeholder="Введите пароль" />
+            <button class="btn-grad" style="margin-top:14px" id="authSubmitBtn">${isReg ? 'Зарегистрироваться' : 'Войти'}</button>
+            <div style="text-align:center;font-size:0.8rem;color:var(--muted);cursor:pointer" id="authSwitchBtn">
+              ${isReg ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться'}
+            </div>
+            <div id="authMsg"></div>
+          </div>
+          `,
+          'auth'
+        );
+
+        document.getElementById('authSwitchBtn').onclick = () => {
+          mode = isReg ? 'login' : 'register';
+          render();
+        };
+
+        document.getElementById('authSubmitBtn').onclick = async () => {
+          const nickname = document.getElementById('authNick').value.trim();
+          const password = document.getElementById('authPass').value;
+          const msg = document.getElementById('authMsg');
+          const res = await api(isReg ? '/api/auth/register' : '/api/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({ nickname, password }),
+          });
+          if (res.ok) {
+            if (res.session_token) localStorage.setItem(SESSION_KEY, res.session_token);
+            await refreshBoot();
+            openHome();
+          } else {
+            msg.innerHTML = `<div class="err">${escapeHtml(res.error || 'Ошибка')}</div>`;
+          }
+        };
+      };
+      pushView(render);
+      render();
+    }
+
+    async function doLogout() {
+      await api('/api/auth/logout', { method: 'POST' });
+      localStorage.removeItem(SESSION_KEY);
+      await refreshBoot();
+      openHome();
+    }
+
+    // ==================== СЕРВЕР #1 И РАЗДЕЛЫ ====================
+    function openServerOne() {
+      const render = () => {
+        showSub(
+          'Sakura Mobile #1',
+          `
+          <div class="category-box">
+            <div class="forum-row" onclick="openSection('complaints', null, 'Жалобы — Сервер #1')">
+              <div class="forum-row-left">
+                <div class="forum-ico">⚠️</div>
+                <div>
+                  <div class="forum-row-title">Жалобы</div>
+                  <div class="forum-row-sub">Жалобы на игроков и администрацию</div>
+                </div>
+              </div>
+              <div class="row-arr">›</div>
+            </div>
+
+            <div class="forum-row" onclick="openOrgsList('gos', 'Государственные организации')">
+              <div class="forum-row-left">
+                <div class="forum-ico">🏛</div>
+                <div>
+                  <div class="forum-row-title">Государственные организации</div>
+                  <div class="forum-row-sub">Гос. структуры, отчётность о проведении рейдов и темы</div>
+                </div>
+              </div>
+              <div class="row-arr">›</div>
+            </div>
+
+            <div class="forum-row" onclick="openOrgsList('opg', 'Нелегальные организации')">
+              <div class="forum-row-left">
+                <div class="forum-ico">🔥</div>
+                <div>
+                  <div class="forum-row-title">Нелегальные организации</div>
+                  <div class="forum-row-sub">ОПГ и разделы фракций</div>
+                </div>
+              </div>
+              <div class="row-arr">›</div>
+            </div>
+
+            <div class="forum-row" onclick="openLeaderAppsList()">
+              <div class="forum-row-left">
+                <div class="forum-ico">👑</div>
+                <div>
+                  <div class="forum-row-title">Заявления на пост лидера</div>
+                  <div class="forum-row-sub">Открытые и закрытые наборы на лидерство</div>
+                </div>
+              </div>
+              <div class="row-arr">›</div>
+            </div>
+          </div>
+          `,
+          'server1'
+        );
+      };
+      pushView(render);
+      render();
+    }
+
+    function openOrgsList(kind, title) {
+      const list = kind === 'gos' ? state.gosOrgs : state.opgOrgs;
+      const render = () => {
+        const rows = list.map(org => `
+          <div class="forum-row" onclick="openSection('${kind}', '${escapeHtml(org)}', '${escapeHtml(org)}')">
+            <div class="forum-row-left">
+              <div class="forum-ico">${kind === 'gos' ? '🛡' : '⚔️'}</div>
+              <div>
+                <div class="forum-row-title">${escapeHtml(org)}</div>
+                <div class="forum-row-sub">Раздел фракции, отчётность о проведении рейдов и темы</div>
+              </div>
+            </div>
+            <div class="row-arr">›</div>
+          </div>
+        `).join('');
+
+        const extraSubsections = kind === 'gos' ? `
+          <div class="card-panel" style="margin-top:12px">
+            <div style="font-weight:800;font-size:0.88rem;color:#ffd6f4;margin-bottom:8px">Дополнительные разделы</div>
+            <div class="forum-row" style="padding:10px 4px" onclick="openRaidsFeed()">
+              <div class="forum-row-left">
+                <div class="forum-ico">📋</div>
+                <div>
+                  <div class="forum-row-title">Отчётность о проведении рейдов</div>
+                  <div class="forum-row-sub">Все отчёты о рейдах силовых структур</div>
+                </div>
+              </div>
+              <div class="row-arr">›</div>
+            </div>
+          </div>
+        ` : '';
+
+        showSub(title, `<div class="category-box">${rows}</div>${extraSubsections}`, 'orgs');
+      };
+      pushView(render);
+      render();
+    }
+
+    function openRaidsFeed() {
+      const render = () => {
+        const raidThreads = state.threads.filter(t =>
+          t.section === 'gos' && (
+            (t.tag || '').toLowerCase().includes('рейд') ||
+            (t.title || '').toLowerCase().includes('рейд')
+          )
+        );
+        const listHtml = renderThreadsList(raidThreads);
+        showSub(
+          'Отчётность о проведении рейдов',
+          `
+          <button class="btn-grad" onclick="openCreateThread('gos', 'ФСБ', 'РЕЙД')">+ Оставить отчёт о рейде</button>
+          ${listHtml}
+          `,
+          'raids'
+        );
+      };
+      pushView(render);
+      render();
+    }
+
+    function openLeaderAppsList() {
+      const render = () => {
+        const rows = [...state.gosOrgs, ...state.opgOrgs].map(org => {
+          const isOpen = state.leaderOpen[org] !== false;
+          const badge = isOpen
+            ? `<span class="tag-pill" style="background:rgba(34,197,94,0.2);border-color:rgba(74,222,128,0.5);color:#bbf7d0">ОТКРЫТО</span>`
+            : `<span class="tag-pill" style="background:rgba(244,63,94,0.2);border-color:rgba(251,113,133,0.5);color:#fecdd3">ЗАКРЫТО</span>`;
+          return `
+            <div class="forum-row" onclick="openSection('leader_apps', '${escapeHtml(org)}', 'Лидер: ${escapeHtml(org)}')">
+              <div class="forum-row-left">
+                <div class="forum-ico">👑</div>
+                <div>
+                  <div class="forum-row-title">${escapeHtml(org)}</div>
+                  <div class="forum-row-sub">${badge}</div>
+                </div>
+              </div>
+              <div class="row-arr">›</div>
+            </div>
+          `;
+        }).join('');
+        showSub('Заявления на пост лидера', `<div class="category-box">${rows}</div>`, 'leader_apps_list');
+      };
+      pushView(render);
+      render();
+    }
+
+    function renderThreadsList(threads) {
+      if (!threads.length) {
+        return `<div class="card-panel" style="color:var(--muted);font-size:0.86rem">В этом разделе пока нет тем. Создайте первую тему!</div>`;
+      }
+      const sorted = [...threads].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+      return sorted.map(t => {
+        const roleMeta = getRoleMetaById(t.author_role);
+        const repliesCount = Math.max(0, (t.posts || []).length - 1);
+        const pinTag = t.pinned ? `<span class="tag-pill">ЗАКРЕПЛЕНО</span>` : '';
+        return `
+          <div class="thread-card ${t.pinned ? 'pinned' : ''}" onclick="openThread('${escapeHtml(t.id)}')">
+            <div class="thread-head">
+              ${pinTag}
+              <span class="tag-pill">${escapeHtml(t.tag || 'ТЕМА')}</span>
+              ${roleBadgeHtml(roleMeta)}
+            </div>
+            <div class="thread-title">${escapeHtml(t.title)}</div>
+            <div class="thread-meta">
+              <span>
+                <strong style="color:#ffd6f4;cursor:pointer" onclick="event.stopPropagation();openProfile('${escapeHtml(t.author)}')">${escapeHtml(t.author)}</strong>
+                · Ответов: ${repliesCount}
+              </span>
+              <span>Голосов: <strong>${Number(t.votes || 0)}</strong></span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openSection(section, org, title) {
+      state.currentSection = section;
+      state.currentOrg = org;
+      const render = () => {
+        const filtered = state.threads.filter(t => {
+          if (t.section !== section) return false;
+          if (org) return (t.org || '') === org;
+          return true;
+        });
+
+        const canCreate = !((section === 'news' || section === 'server_rules') && !state.account?.is_admin);
+        const createBtn = canCreate
+          ? `<button class="btn-grad" onclick="openCreateThread('${escapeHtml(section)}', ${org ? `'${escapeHtml(org)}'` : 'null'}, '')">+ Создать тему</button>`
+          : '';
+
+        showSub(title, `${createBtn}${renderThreadsList(filtered)}`, 'section');
+      };
+      pushView(render);
+      render();
+    }
+
+    function openCreateThread(section, org, presetTag) {
+      if (!state.account) {
+        notifyUser('Войдите или зарегистрируйтесь, чтобы создать тему.');
+        return openAuth('login');
+      }
+      const render = () => {
+        showSub(
+          'Новая тема',
+          `
+          <div class="card-panel">
+            <label class="lbl">Заголовок темы</label>
+            <input class="inp" id="newThreadTitle" placeholder="Введите заголовок..." />
+            <label class="lbl">Тег (необязательно)</label>
+            <input class="inp" id="newThreadTag" value="${escapeHtml(presetTag || '')}" placeholder="Например: ИДЕЯ, РЕЙД, ЗАЯВКА" />
+            <label class="lbl">Текст сообщения</label>
+            <textarea class="inp" id="newThreadText" placeholder="Напишите подробности..."></textarea>
+            <button class="btn-grad" style="margin-top:14px" id="submitThreadBtn">Опубликовать тему</button>
+            <div id="createThreadMsg"></div>
+          </div>
+          `,
+          'create_thread'
+        );
+
+        document.getElementById('submitThreadBtn').onclick = async () => {
+          const title = document.getElementById('newThreadTitle').value.trim();
+          const tag = document.getElementById('newThreadTag').value.trim();
+          const text = document.getElementById('newThreadText').value.trim();
+          const msg = document.getElementById('createThreadMsg');
+
+          const res = await api('/api/threads/create', {
+            method: 'POST',
+            body: JSON.stringify({ section, org, tag, title, text }),
+          });
+          if (res.ok) {
+            await refreshBoot();
+            handleBack();
+          } else {
+            msg.innerHTML = `<div class="err">${escapeHtml(res.error || 'Ошибка создания темы')}</div>`;
+          }
+        };
+      };
+      pushView(render);
+      render();
+    }
+
+    // ==================== ПРОСМОТР ТЕМЫ И ОТВЕТЫ ====================
+    function openThread(threadId) {
+      state.currentThreadId = threadId;
+      const render = () => {
+        const t = state.threads.find(x => x.id === threadId);
+        if (!t) {
+          showSub('Тема не найдена', `<div class="card-panel">Тема была удалена.</div>`, 'thread');
+          return;
+        }
+
+        const postsHtml = (t.posts || []).map((p, idx) => {
+          const rMeta = getRoleMetaById(p.author_role);
+          const dt = (p.created_at || '').slice(0, 16).replace('T', ' ');
+          return `
+            <div class="post-box">
+              <div class="post-author-row">
+                <div>
+                  <strong style="color:#ffd6f4;cursor:pointer" onclick="openProfile('${escapeHtml(p.author)}')">${escapeHtml(p.author)}</strong>
+                  <span style="margin-left:6px">${roleBadgeHtml(rMeta)}</span>
+                </div>
+                <span style="font-size:0.72rem;color:var(--muted)">#${idx + 1} · ${escapeHtml(dt)}</span>
+              </div>
+              <div class="post-text">${escapeHtml(p.text)}</div>
+            </div>
+          `;
+        }).join('');
+
+        const modControls = state.account?.is_admin ? `
+          <div style="display:flex;gap:8px;margin-bottom:10px">
+            <button class="pill-btn" onclick="modThread('${escapeHtml(t.id)}', 'pin')">${t.pinned ? 'Открепить' : 'Закрепить'}</button>
+            <button class="pill-btn admin-glow" onclick="modThread('${escapeHtml(t.id)}', 'delete')">Удалить тему</button>
+          </div>
+        ` : '';
+
+        showSub(
+          t.title,
+          `
+          <div class="card-panel" style="padding:10px 12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+            <div>
+              <span class="tag-pill">${escapeHtml(t.tag || 'ТЕМА')}</span>
+              <span style="font-size:0.82rem;color:var(--muted);margin-left:6px">Голосов: <strong id="threadVotesVal">${Number(t.votes || 0)}</strong></span>
+            </div>
+            <div style="display:flex;gap:6px">
+              <button class="pill-btn primary" onclick="voteThread('${escapeHtml(t.id)}', 1)">▲ За</button>
+              <button class="pill-btn" onclick="voteThread('${escapeHtml(t.id)}', -1)">▼ Против</button>
+            </div>
+          </div>
+
+          ${modControls}
+          ${postsHtml}
+
+          <div class="card-panel">
+            <label class="lbl">Ответить в теме</label>
+            <textarea class="inp" id="replyText" placeholder="Введите ваш ответ..."></textarea>
+            <button class="btn-grad" style="margin-top:10px;margin-bottom:0" id="sendReplyBtn">Ответить</button>
+            <div id="replyMsg"></div>
+          </div>
+          `,
+          'thread'
+        );
+
+        document.getElementById('sendReplyBtn').onclick = async () => {
+          const text = document.getElementById('replyText').value.trim();
+          const msg = document.getElementById('replyMsg');
+          if (!state.account) {
+            notifyUser('Войдите в аккаунт, чтобы ответить в теме.');
+            return openAuth('login');
+          }
+          const res = await api('/api/threads/reply', {
+            method: 'POST',
+            body: JSON.stringify({ thread_id: t.id, text }),
+          });
+          if (res.ok) {
+            await refreshBoot();
+            render();
+          } else {
+            msg.innerHTML = `<div class="err">${escapeHtml(res.error || 'Ошибка отправки')}</div>`;
+          }
+        };
+      };
+      pushView(render);
+      render();
+    }
+
+    async function voteThread(threadId, delta) {
+      if (!state.account) {
+        notifyUser('Войдите в аккаунт для голосования.');
+        return openAuth('login');
+      }
+      const res = await api('/api/threads/vote', {
+        method: 'POST',
+        body: JSON.stringify({ thread_id: threadId, delta }),
+      });
+      if (res.ok) {
+        await refreshBoot();
+        const el = document.getElementById('threadVotesVal');
+        if (el) el.textContent = String(res.votes);
+      } else {
+        notifyUser(res.error || 'Не удалось проголосовать');
+      }
+    }
+
+    async function modThread(threadId, action) {
+      const res = await api('/api/admin/thread_mod', {
+        method: 'POST',
+        body: JSON.stringify({ thread_id: threadId, action }),
+      });
+      if (res.ok) {
+        await refreshBoot();
+        if (action === 'delete') handleBack();
+        else openThread(threadId);
+      } else {
+        notifyUser(res.error || 'Ошибка модерации');
+      }
+    }
+
+    // ==================== ПРОФИЛЬ ИГРОКА ====================
+    function openMyProfile() {
+      if (!state.account) {
+        notifyUser('Войдите или зарегистрируйтесь, чтобы открыть профиль.');
+        return openAuth('login');
+      }
+      openProfile(state.account.nickname);
+    }
+
+    function openProfile(nickname) {
+      state.profileNick = nickname;
+      const render = async () => {
+        const res = await api(`/api/profile?nickname=${encodeURIComponent(nickname)}`);
+        if (!res.ok) {
+          showSub('Профиль', `<div class="card-panel err">${escapeHtml(res.error || 'Профиль не найден')}</div>`, 'profile');
+          return;
+        }
+        const p = res.profile;
+        const initial = escapeHtml((p.nickname || 'S').charAt(0).toUpperCase());
+        const rolesHtml = (p.roles || []).map(r => roleBadgeHtml(r)).join(' ');
+        const bannerClass = escapeHtml(p.banner || p.primary_role?.color || 'role-user');
+        const wallHtml = (p.wall || []).map(w => {
+          const wRole = getRoleMetaById(w.author_role);
+          const canDel = state.account?.is_admin ||
+            (state.account && (state.account.nickname.toLowerCase() === w.author.toLowerCase() || state.account.nickname.toLowerCase() === p.nickname.toLowerCase()));
+          return `
+            <div class="post-box">
+              <div class="post-author-row">
+                <div>
+                  <strong style="color:#ffd6f4">${escapeHtml(w.author)}</strong>
+                  <span style="margin-left:6px">${roleBadgeHtml(wRole)}</span>
+                </div>
+                ${canDel ? `<button class="pill-btn" onclick="delWallPost('${escapeHtml(p.nickname)}', '${escapeHtml(w.id)}')">Удалить</button>` : ''}
+              </div>
+              <div class="post-text">${escapeHtml(w.text)}</div>
+            </div>
+          `;
+        }).join('') || `<div class="card-panel" style="color:var(--muted);font-size:0.84rem">Сообщений на стене профиля пока нет.</div>`;
+
+        const editBox = p.can_manage ? `
+          <div class="card-panel">
+            <div style="font-weight:800;font-size:0.88rem;color:#ffd6f4;margin-bottom:6px">Настройки профиля и баннера</div>
+            <label class="lbl">Статус профиля</label>
+            <input class="inp" id="profStatusInp" value="${escapeHtml(p.status_text || '')}" placeholder="Ваш статус..." />
+            <label class="lbl">Баннер профиля (цвет роли)</label>
+            <select class="inp" id="profBannerSel">
+              ${state.rolesCatalog.map(r => `<option value="${escapeHtml(r.color)}" ${p.banner === r.color ? 'selected' : ''}>${escapeHtml(r.name)}</option>`).join('')}
+            </select>
+            <button class="btn-grad" style="margin-top:12px;margin-bottom:0" id="saveProfBtn">Сохранить профиль</button>
+            <div id="profSaveMsg"></div>
+          </div>
+        ` : '';
+
+        showSub(
+          `Профиль: ${p.nickname}`,
+          `
+          <div class="profile-banner ${bannerClass}">
+            <div class="profile-banner-inner">
+              <div class="profile-ava">${initial}</div>
+              <div>
+                <div style="font-size:1.15rem;font-weight:800">${escapeHtml(p.nickname)}</div>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px">${rolesHtml}</div>
+                <div style="font-size:0.78rem;color:#f3e5ff;margin-top:6px">${escapeHtml(p.status_text || '')}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-grid-4">
+            <div class="stat-box"><div class="stat-box-val">${p.stats?.messages ?? 0}</div><div class="stat-box-lbl">Сообщений</div></div>
+            <div class="stat-box"><div class="stat-box-val">${p.stats?.threads ?? 0}</div><div class="stat-box-lbl">Тем</div></div>
+            <div class="stat-box"><div class="stat-box-val">${p.stats?.reactions ?? 0}</div><div class="stat-box-lbl">Реакций</div></div>
+            <div class="stat-box"><div class="stat-box-val">${p.stats?.points ?? 0}</div><div class="stat-box-lbl">Баллов</div></div>
+          </div>
+
+          ${editBox}
+
+          <div class="card-panel">
+            <label class="lbl" style="margin-top:0">Сообщение в профиле</label>
+            <input class="inp" id="wallInp" placeholder="Написать сообщение на стене..." />
+            <button class="btn-grad" style="margin-top:10px;margin-bottom:0" id="wallPostBtn">Отправить</button>
+          </div>
+
+          ${wallHtml}
+          `,
+          'profile'
+        );
+
+        if (p.can_manage) {
+          document.getElementById('saveProfBtn').onclick = async () => {
+            const status_text = document.getElementById('profStatusInp').value;
+            const banner = document.getElementById('profBannerSel').value;
+            const res = await api('/api/profile/update', {
+              method: 'POST',
+              body: JSON.stringify({ nickname: p.nickname, status_text, banner }),
+            });
+            if (res.ok) {
+              await refreshBoot();
+              render();
+            } else {
+              document.getElementById('profSaveMsg').innerHTML = `<div class="err">${escapeHtml(res.error)}</div>`;
+            }
+          };
+        }
+
+        document.getElementById('wallPostBtn').onclick = async () => {
+          const text = document.getElementById('wallInp').value.trim();
+          if (!state.account) {
+            notifyUser('Войдите в аккаунт.');
+            return openAuth('login');
+          }
+          const res = await api('/api/profile/wall/post', {
+            method: 'POST',
+            body: JSON.stringify({ nickname: p.nickname, text }),
+          });
+          if (res.ok) render();
+          else notifyUser(res.error || 'Ошибка');
+        };
+      };
+      pushView(render);
+      render();
+    }
+
+    async function delWallPost(nickname, postId) {
+      const res = await api('/api/profile/wall/delete', {
+        method: 'POST',
+        body: JSON.stringify({ nickname, post_id: postId }),
+      });
+      if (res.ok) openProfile(nickname);
+      else notifyUser(res.error || 'Ошибка удаления');
+    }
+
+    // ==================== ПАНЕЛЬ УПРАВЛЕНИЯ (ТОЛЬКО Test_Test) ====================
+    function openAdminPanel() {
+      if (!state.account || !state.account.is_admin) {
+        notifyUser('Панель управления доступна только администратору форума (Test_Test).');
+        return;
+      }
+
+      const render = () => {
+        const userOptions = state.usersList
+          .map(u => `<option value="${escapeHtml(u.nickname)}">${escapeHtml(u.nickname)} (${escapeHtml(u.primary_role?.name || 'Пользователь')})</option>`)
+          .join('');
+
+        const roleOptions = state.rolesCatalog
+          .map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)}</option>`)
+          .join('');
+
+        const leaderButtons = [...state.gosOrgs, ...state.opgOrgs].map(org => {
+          const isOpen = state.leaderOpen[org] !== false;
+          return `
+            <button class="pill-btn ${isOpen ? 'primary' : ''}" style="margin-bottom:6px" onclick="toggleLeaderOrg('${escapeHtml(org)}')">
+              ${isOpen ? '🟢' : '🔴'} ${escapeHtml(org)}
+            </button>
+          `;
+        }).join(' ');
+
+        showSub(
+          'Панель управления — Test_Test',
+          `
+          <div class="card-panel">
+            <div style="font-weight:800;font-size:0.92rem;color:#ffd6f4">Выдача ролей и баннеров</div>
+            <label class="lbl">Выберите пользователя</label>
+            <select class="inp" id="admTargetUser">${userOptions}</select>
+            <label class="lbl">Роль и фон баннера</label>
+            <select class="inp" id="admTargetRole">${roleOptions}</select>
+            <label class="lbl">Действие</label>
+            <select class="inp" id="admRoleMode">
+              <option value="set_primary">Назначить основной + сменить баннер</option>
+              <option value="add">Добавить роль + сменить баннер</option>
+              <option value="remove">Снять роль</option>
+            </select>
+            <button class="btn-grad" style="margin-top:12px;margin-bottom:0" id="admApplyRoleBtn">Применить роль</button>
+            <div id="admRoleMsg"></div>
+          </div>
+
+          <div class="card-panel">
+            <div style="font-weight:800;font-size:0.92rem;color:#ffd6f4;margin-bottom:8px">Набор на пост лидера (Сервер #1)</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">${leaderButtons}</div>
+          </div>
+
+          <div class="card-panel">
+            <div style="font-weight:800;font-size:0.92rem;color:#ffd6f4;margin-bottom:8px">Быстрая публикация новости / правил</div>
+            <button class="btn-grad" style="margin-bottom:8px" onclick="openCreateThread('news', null, 'НОВОСТИ')">+ Создать новость</button>
+            <button class="btn-grad" style="margin-bottom:0" onclick="openCreateThread('server_rules', null, 'ПРАВИЛА')">+ Добавить правило сервера</button>
+          </div>
+          `,
+          'admin'
+        );
+
+        document.getElementById('admApplyRoleBtn').onclick = async () => {
+          const nickname = document.getElementById('admTargetUser').value;
+          const role_id = document.getElementById('admTargetRole').value;
+          const mode = document.getElementById('admRoleMode').value;
+          const res = await api('/api/admin/role', {
+            method: 'POST',
+            body: JSON.stringify({ nickname, role_id, mode }),
+          });
+          if (res.ok) {
+            await refreshBoot();
+            document.getElementById('admRoleMsg').innerHTML = `<div class="ok">Роль и баннер обновлены для ${escapeHtml(nickname)}!</div>`;
+          } else {
+            document.getElementById('admRoleMsg').innerHTML = `<div class="err">${escapeHtml(res.error)}</div>`;
+          }
+        };
+      };
+      pushView(render);
+      render();
+    }
+
+    async function toggleLeaderOrg(org) {
+      const res = await api('/api/admin/leader_toggle', {
+        method: 'POST',
+        body: JSON.stringify({ org }),
+      });
+      if (res.ok) {
+        await refreshBoot();
+        openAdminPanel();
+      } else {
+        notifyUser(res.error || 'Ошибка');
+      }
+    }
+
+    (async () => {
+      await refreshBoot();
+      syncBackButton();
+    })();
+  </script>
+</body>
+</html>
