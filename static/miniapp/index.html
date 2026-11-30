@@ -1,0 +1,1909 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Sakura Mobile — Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg-void: #08040e;
+      --neon-pink: #f45db8;
+      --neon-rose: #ff7ad1;
+      --neon-purple: #9333ea;
+      --border-dim: rgba(244, 93, 184, 0.28);
+      --border-lit: rgba(255, 130, 214, 0.68);
+      --text: #ffffff;
+      --muted: #b7a4ce;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background:
+        radial-gradient(circle at 20% 42%, rgba(147, 51, 234, 0.14), transparent 52%),
+        radial-gradient(circle at 82% 76%, rgba(236, 72, 153, 0.14), transparent 52%),
+        var(--bg-void);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 36px;
+      overflow-x: hidden;
+    }
+
+    /* ==================== ВЕРХНИЙ АРТ ==================== */
+    .hero {
+      position: relative;
+      height: 238px;
+      padding: 22px 18px 0;
+      overflow: hidden;
+      background: linear-gradient(180deg, #280c40 0%, #160725 65%, #08040e 100%);
+    }
+
+    .hero-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 58px;
+      background: linear-gradient(180deg, rgba(8, 4, 14, 0) 0%, #08040e 100%);
+      pointer-events: none;
+    }
+
+    .brand-block {
+      position: relative;
+      z-index: 3;
+      max-width: 62%;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .sakura-emblem {
+      width: 58px;
+      height: 58px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 18px rgba(255, 110, 198, 0.8));
+    }
+
+    .brand-title {
+      font-size: 1.76rem;
+      font-weight: 800;
+      font-style: italic;
+      line-height: 1.02;
+      letter-spacing: -0.02em;
+      background: linear-gradient(180deg, #ffffff 10%, #ffc2eb 62%, #f45db8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 14px rgba(244, 93, 184, 0.5));
+    }
+
+    .brand-sub {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      line-height: 1.32;
+      color: #f4e6ff;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+    }
+
+    .container {
+      padding: 0 14px;
+      position: relative;
+      z-index: 4;
+      margin-top: -16px;
+    }
+
+    /* ==================== КАРТОЧКА ПРОФИЛЯ / РЕГИСТРАЦИИ ==================== */
+    .auth-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: linear-gradient(145deg, rgba(64, 28, 94, 0.78) 0%, rgba(21, 10, 34, 0.94) 100%);
+      border: 1px solid var(--border-lit);
+      border-radius: 24px;
+      padding: 13px 15px;
+      box-shadow:
+        0 10px 30px rgba(0, 0, 0, 0.58),
+        inset 0 1px 0 rgba(255, 195, 238, 0.36),
+        0 0 24px rgba(244, 93, 184, 0.16);
+      margin-bottom: 14px;
+    }
+
+    .avatar-ring {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      padding: 2px;
+      background: linear-gradient(135deg, #ff85d8, #7e22ce);
+      box-shadow: 0 0 18px rgba(244, 93, 184, 0.5);
+      flex-shrink: 0;
+    }
+
+    .avatar-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      background: radial-gradient(circle at 35% 28%, #471c6b, #160724);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #ffb8e7;
+    }
+    .avatar-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .auth-actions-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .auth-pill-btn {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      width: 100%;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 145, 220, 0.45);
+      background: linear-gradient(90deg, rgba(112, 46, 158, 0.52) 0%, rgba(56, 22, 86, 0.72) 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 200, 240, 0.25), 0 4px 12px rgba(0, 0, 0, 0.35);
+      color: #fff;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+    .auth-pill-btn:active {
+      transform: scale(0.98);
+      border-color: var(--neon-rose);
+    }
+    .auth-pill-btn svg {
+      width: 19px;
+      height: 19px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 6px rgba(255, 130, 214, 0.75));
+    }
+
+    .logged-meta {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+    .logged-nick {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .online-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: rgba(16, 46, 30, 0.85);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #dcfce7;
+    }
+    .online-dot-green {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+    }
+
+    /* ==================== СЕТКА ПЛИТОК ==================== */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .neon-tile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(155deg, rgba(50, 22, 76, 0.72) 0%, rgba(16, 8, 28, 0.94) 100%);
+      border: 1px solid var(--border-dim);
+      border-radius: 20px;
+      padding: 13px 12px;
+      color: #fff;
+      text-align: left;
+      cursor: pointer;
+      box-shadow:
+        0 6px 18px rgba(0, 0, 0, 0.44),
+        inset 0 1px 0 rgba(255, 175, 230, 0.24);
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+    .neon-tile:active { transform: scale(0.97); border-color: var(--border-lit); }
+
+    .neon-ico {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: radial-gradient(circle at 30% 25%, rgba(244, 93, 184, 0.34), rgba(88, 28, 135, 0.25));
+      border: 1px solid rgba(244, 114, 198, 0.36);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .neon-ico svg {
+      width: 21px;
+      height: 21px;
+      filter: drop-shadow(0 0 7px rgba(244, 93, 184, 0.72));
+    }
+
+    .tile-txt {
+      flex: 1;
+      font-size: 0.82rem;
+      font-weight: 600;
+      line-height: 1.24;
+      color: #f9efff;
+    }
+    .tile-arr { color: rgba(215, 194, 240, 0.65); font-size: 1rem; }
+
+    /* ==================== ОТКРЫТЫЕ НАБОРЫ ==================== */
+    .glass-card {
+      background: linear-gradient(165deg, rgba(46, 20, 70, 0.75) 0%, rgba(15, 7, 26, 0.94) 100%);
+      border: 1px solid var(--border-dim);
+      border-radius: 22px;
+      padding: 15px 14px;
+      margin-top: 12px;
+      box-shadow:
+        0 8px 26px rgba(0, 0, 0, 0.48),
+        inset 0 1px 0 rgba(255, 175, 230, 0.22);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .card-heading {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 1.04rem;
+      font-weight: 700;
+    }
+    .card-heading svg {
+      width: 20px;
+      height: 20px;
+      filter: drop-shadow(0 0 6px rgba(244, 93, 184, 0.7));
+    }
+
+    .btn-all {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f6eaff;
+      border-radius: 999px;
+      padding: 5px 13px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .recruit-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .recruit-row:first-of-type { border-top: none; padding-top: 2px; }
+    .recruit-row:last-of-type { padding-bottom: 2px; }
+
+    .recruit-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+    .round-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, rgba(244, 93, 184, 0.32), rgba(76, 29, 149, 0.35));
+      border: 1px solid rgba(244, 114, 198, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .round-badge svg {
+      width: 19px;
+      height: 19px;
+      filter: drop-shadow(0 0 6px rgba(244, 93, 184, 0.7));
+    }
+
+    .recruit-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .recruit-sub { font-size: 0.77rem; color: var(--muted); margin-top: 2px; }
+
+    .btn-more {
+      background: linear-gradient(90deg, rgba(147, 51, 234, 0.42), rgba(236, 72, 153, 0.38));
+      border: 1px solid rgba(244, 114, 198, 0.55);
+      color: #fff;
+      border-radius: 999px;
+      padding: 7px 15px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* ==================== СЧЁТЧИКИ ==================== */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .stat-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(155deg, rgba(46, 20, 70, 0.75), rgba(15, 7, 26, 0.94));
+      border: 1px solid var(--border-dim);
+      border-radius: 18px;
+      padding: 10px 9px;
+      box-shadow: inset 0 1px 0 rgba(255, 175, 230, 0.18);
+    }
+    .stat-ring {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, rgba(244, 93, 184, 0.35), rgba(88, 28, 135, 0.35));
+      border: 1px solid rgba(244, 114, 198, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .stat-ring svg {
+      width: 16px;
+      height: 16px;
+      filter: drop-shadow(0 0 5px rgba(244, 93, 184, 0.7));
+    }
+    .stat-lbl { font-size: 0.65rem; color: var(--muted); }
+    .stat-val { font-size: 0.96rem; font-weight: 800; margin-top: 1px; }
+
+    /* ==================== НИЖНИЙ БАННЕР ==================== */
+    .bottom-banner {
+      position: relative;
+      margin-top: 12px;
+      border-radius: 22px;
+      padding: 15px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 84% 48%, rgba(244, 93, 184, 0.48), transparent 56%),
+        linear-gradient(135deg, rgba(62, 22, 92, 0.9) 0%, rgba(20, 9, 34, 0.96) 100%);
+      border: 1px solid var(--border-lit);
+      box-shadow:
+        0 8px 26px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(255, 195, 238, 0.34);
+      cursor: pointer;
+    }
+    .banner-wave {
+      position: absolute;
+      right: 0; top: 0; bottom: 0;
+      width: 50%;
+      pointer-events: none;
+    }
+    .banner-sakura {
+      width: 50px;
+      height: 50px;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 2;
+      filter: drop-shadow(0 0 14px rgba(244, 93, 184, 0.75));
+    }
+    .banner-txt { position: relative; z-index: 2; flex: 1; }
+    .banner-h {
+      font-size: 1.06rem;
+      font-weight: 800;
+      font-style: italic;
+      color: #ff9ee2;
+    }
+    .banner-p { font-size: 0.79rem; color: #f4e6ff; margin-top: 3px; line-height: 1.3; }
+
+    /* ==================== ЭКРАН РЕГИСТРАЦИИ / ВХОДА ==================== */
+    .auth-screen {
+      position: relative;
+      min-height: 100vh;
+      overflow: hidden;
+      background: linear-gradient(180deg, #250b3b 0%, #140622 45%, #090410 100%);
+    }
+
+    .auth-hero-bg {
+      position: relative;
+      height: 280px;
+      width: 100%;
+    }
+    .auth-hero-bg::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 95px;
+      background: linear-gradient(180deg, rgba(20, 6, 34, 0) 0%, #120620 100%);
+      pointer-events: none;
+    }
+
+    .auth-center-brand {
+      position: relative;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: -195px;
+      padding: 0 22px;
+    }
+
+    .auth-big-flower {
+      width: 82px;
+      height: 82px;
+      filter: drop-shadow(0 0 22px rgba(255, 115, 200, 0.85));
+    }
+
+    .auth-big-title {
+      margin-top: 6px;
+      font-size: 2.1rem;
+      font-weight: 800;
+      font-style: italic;
+      line-height: 1.04;
+      text-align: center;
+      background: linear-gradient(180deg, #ffffff 15%, #ffb8e7 65%, #f45db8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 16px rgba(244, 93, 184, 0.55));
+    }
+
+    .auth-mode-divider {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      margin: 18px 0 16px;
+      color: #f3e4ff;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+    .auth-mode-divider::before,
+    .auth-mode-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(244, 114, 198, 0.45), transparent);
+    }
+
+    .auth-fields-box {
+      width: 100%;
+      background: linear-gradient(160deg, rgba(44, 18, 66, 0.78), rgba(18, 8, 30, 0.92));
+      border: 1px solid var(--border-lit);
+      border-radius: 22px;
+      padding: 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 195, 238, 0.25);
+    }
+
+    .input-pill {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(14, 6, 24, 0.88);
+      border: 1px solid var(--border-dim);
+      border-radius: 16px;
+      padding: 12px 14px;
+    }
+    .input-pill + .input-pill { margin-top: 10px; }
+    .input-pill:focus-within { border-color: var(--neon-rose); }
+
+    .input-pill svg {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 6px rgba(244, 93, 184, 0.65));
+    }
+
+    .input-pill input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff;
+      font-size: 0.98rem;
+    }
+    .input-pill input::placeholder { color: rgba(205, 185, 230, 0.55); }
+
+    .eye-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 2px;
+      display: flex;
+      align-items: center;
+    }
+
+    .auth-submit-btn {
+      width: 100%;
+      margin-top: 16px;
+      padding: 15px 18px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #9d28b8 0%, #df42a8 52%, #f46cc4 100%);
+      box-shadow: 0 8px 26px rgba(223, 66, 168, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .auth-submit-btn:disabled { opacity: 0.5; }
+
+    .auth-back-link {
+      margin-top: 16px;
+      background: transparent;
+      border: none;
+      color: #f3e4ff;
+      font-size: 0.98rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .auth-switch-hint {
+      margin-top: 12px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      text-align: center;
+    }
+    .auth-switch-hint span {
+      color: #ff9ee2;
+      font-weight: 700;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    /* ==================== ВНУТРЕННИЕ РАЗДЕЛЫ ==================== */
+    .sub-topbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 14px 11px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(8, 4, 14, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(244, 93, 184, 0.22);
+    }
+    .btn-back {
+      background: rgba(244, 93, 184, 0.16);
+      border: 1px solid var(--border-lit);
+      color: #fff;
+      border-radius: 12px;
+      padding: 7px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .sub-title { font-size: 1.06rem; font-weight: 800; }
+    .sub-wrap { padding: 12px 14px 0; }
+
+    .btn-primary {
+      display: block;
+      width: 100%;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 16px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      background: linear-gradient(90deg, #9d28b8 0%, #df42a8 55%, #f46cc4 100%);
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 6px 22px rgba(223, 66, 168, 0.38);
+      margin-top: 14px;
+    }
+    .btn-primary:disabled { opacity: 0.45; }
+
+    .btn-logout {
+      display: block;
+      width: 100%;
+      border-radius: 14px;
+      padding: 11px 14px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      background: rgba(251, 113, 133, 0.12);
+      border: 1px solid rgba(251, 113, 133, 0.38);
+      color: #fda4af;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+
+    .org-item-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-dim);
+      color: #fff;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+    .org-item-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .sec-tag {
+      margin: 14px 0 8px;
+      padding: 7px 12px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, rgba(244, 93, 184, 0.22), rgba(147, 51, 234, 0.14));
+      border: 1px solid var(--border-lit);
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #ffc2eb;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .wiki-entry {
+      background: linear-gradient(155deg, rgba(44, 19, 68, 0.78), rgba(16, 8, 28, 0.94));
+      border: 1px solid var(--border-dim);
+      border-left: 3px solid var(--neon-pink);
+      border-radius: 14px;
+      padding: 11px 13px;
+      margin-bottom: 8px;
+      font-size: 0.85rem;
+      line-height: 1.44;
+      color: #f6ecff;
+    }
+
+    label.fld-lbl {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin: 11px 0 5px;
+      font-weight: 600;
+    }
+    input.fld, textarea.fld {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border-dim);
+      background: rgba(13, 6, 22, 0.94);
+      color: #fff;
+      padding: 11px 12px;
+      font-size: 0.94rem;
+      outline: none;
+    }
+    input.fld:focus, textarea.fld:focus { border-color: var(--neon-rose); }
+    textarea.fld { min-height: 92px; resize: vertical; }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 10px 14px 4px;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      flex-shrink: 0;
+      padding: 8px 13px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-dim);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab.active {
+      background: linear-gradient(90deg, #9d28b8 0%, #df42a8 100%);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .leader-card {
+      background: linear-gradient(155deg, rgba(46, 20, 70, 0.82), rgba(16, 8, 28, 0.95));
+      border: 1px solid var(--border-dim);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+    .leader-org { font-weight: 800; color: #ffb8e7; font-size: 0.95rem; }
+    .leader-nick { font-size: 0.94rem; font-weight: 700; margin: 3px 0; }
+    .leader-meta { font-size: 0.78rem; color: var(--muted); line-height: 1.38; }
+
+    .badge-st {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .st-pending { background: rgba(251, 191, 36, 0.16); color: #fcd34d; border: 1px solid rgba(251, 191, 36, 0.4); }
+    .st-approved { background: rgba(74, 222, 128, 0.16); color: #86efac; border: 1px solid rgba(74, 222, 128, 0.4); }
+    .st-rejected { background: rgba(251, 113, 133, 0.16); color: #fda4af; border: 1px solid rgba(251, 113, 133, 0.4); }
+
+    .hidden { display: none !important; }
+    .err { color: #fda4af; }
+    .ok { color: #86efac; }
+  </style>
+</head>
+<body>
+
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <linearGradient id="neonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ff99e2"/>
+        <stop offset="55%" stop-color="#f45db8"/>
+        <stop offset="100%" stop-color="#a855f7"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <!-- ==================== ГЛАВНЫЙ ЭКРАН ==================== -->
+  <div id="screen-home">
+    <div class="hero">
+      <svg class="hero-art" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <radialGradient id="moonGlow" cx="72%" cy="32%" r="48%">
+            <stop offset="0%" stop-color="#ffd6f4" stop-opacity="0.95"/>
+            <stop offset="35%" stop-color="#f45db8" stop-opacity="0.55"/>
+            <stop offset="75%" stop-color="#7e22ce" stop-opacity="0.18"/>
+            <stop offset="100%" stop-color="#08040e" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="cloakGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1e0d2e"/>
+            <stop offset="100%" stop-color="#08040e"/>
+          </linearGradient>
+        </defs>
+        <rect width="400" height="240" fill="url(#moonGlow)"/>
+        <circle cx="288" cy="74" r="56" fill="#ffd6f4" opacity="0.88"/>
+        <circle cx="276" cy="64" r="14" fill="#f7a8df" opacity="0.35"/>
+        <circle cx="305" cy="86" r="10" fill="#f7a8df" opacity="0.3"/>
+
+        <g transform="translate(318, 42)" opacity="0.92">
+          <rect x="33" y="0" width="3" height="20" fill="#ff85d8"/>
+          <circle cx="34.5" cy="6" r="3" fill="#ffd6f4"/>
+          <path d="M12,26 Q34.5,16 57,26 L50,30 L19,30 Z" fill="#2a1040" stroke="#f45db8" stroke-width="0.8"/>
+          <rect x="23" y="30" width="23" height="14" fill="#180826"/>
+          <rect x="27" y="33" width="5" height="8" fill="#ff85d8" opacity="0.85"/>
+          <rect x="37" y="33" width="5" height="8" fill="#ff85d8" opacity="0.85"/>
+          <path d="M6,46 Q34.5,35 63,46 L55,51 L14,51 Z" fill="#2a1040" stroke="#f45db8" stroke-width="0.9"/>
+          <rect x="19" y="51" width="31" height="17" fill="#180826"/>
+          <rect x="24" y="55" width="6" height="9" fill="#ff85d8" opacity="0.85"/>
+          <rect x="39" y="55" width="6" height="9" fill="#ff85d8" opacity="0.85"/>
+          <path d="M0,70 Q34.5,58 69,70 L60,76 L9,76 Z" fill="#2a1040" stroke="#f45db8" stroke-width="1"/>
+          <rect x="15" y="76" width="39" height="24" fill="#140620"/>
+          <rect x="21" y="81" width="7" height="12" fill="#ff85d8" opacity="0.8"/>
+          <rect x="41" y="81" width="7" height="12" fill="#ff85d8" opacity="0.8"/>
+        </g>
+
+        <path d="M0,18 Q75,32 145,8" stroke="#2d103d" stroke-width="4" fill="none"/>
+        <path d="M400,14 Q345,34 295,18" stroke="#2d103d" stroke-width="4" fill="none"/>
+        <g fill="#f45db8" opacity="0.72">
+          <circle cx="24" cy="20" r="8"/><circle cx="42" cy="14" r="10"/><circle cx="62" cy="24" r="7"/>
+          <circle cx="88" cy="18" r="9"/><circle cx="115" cy="12" r="7"/><circle cx="15" cy="34" r="6"/>
+          <circle cx="378" cy="20" r="9"/><circle cx="355" cy="14" r="10"/><circle cx="332" cy="24" r="7"/>
+          <circle cx="386" cy="38" r="8"/><circle cx="366" cy="44" r="6"/>
+        </g>
+
+        <g transform="translate(215, 78)">
+          <path d="M35,28 C25,14 42,2 56,8 C72,4 82,18 75,34 C79,38 74,46 68,46 L40,46 C32,44 30,35 35,28 Z" fill="#12071c"/>
+          <path d="M34,26 L27,32 L36,33 M75,26 L83,31 L74,33 M48,7 L45,0 L53,7 M62,8 L67,1 L66,10" stroke="#f45db8" stroke-width="0.9" fill="#12071c"/>
+          <path d="M26,48 L42,42 L68,42 L84,48 L98,132 L12,132 Z" fill="url(#cloakGrad)" stroke="#f45db8" stroke-width="0.8" stroke-opacity="0.55"/>
+          <path d="M34,45 L55,54 L76,45" stroke="#ff85d8" stroke-width="1.2" fill="none" opacity="0.7"/>
+          <g transform="translate(62, 86) scale(0.32)" fill="#e048a8" opacity="0.88">
+            <path d="M0,-8 C-14,-24 -18,-42 0,-46 C18,-42 14,-24 0,-8 Z"/>
+            <path d="M0,-8 C-14,-24 -18,-42 0,-46 C18,-42 14,-24 0,-8 Z" transform="rotate(72)"/>
+            <path d="M0,-8 C-14,-24 -18,-42 0,-46 C18,-42 14,-24 0,-8 Z" transform="rotate(144)"/>
+            <path d="M0,-8 C-14,-24 -18,-42 0,-46 C18,-42 14,-24 0,-8 Z" transform="rotate(216)"/>
+            <path d="M0,-8 C-14,-24 -18,-42 0,-46 C18,-42 14,-24 0,-8 Z" transform="rotate(288)"/>
+          </g>
+        </g>
+
+        <ellipse cx="170" cy="48" rx="5" ry="2.5" transform="rotate(-25 170 48)" fill="#ff85d8" opacity="0.8"/>
+        <ellipse cx="195" cy="96" rx="4" ry="2" transform="rotate(35 195 96)" fill="#ffb8e7" opacity="0.7"/>
+        <ellipse cx="145" cy="128" rx="5" ry="2.5" transform="rotate(-15 145 128)" fill="#f45db8" opacity="0.75"/>
+      </svg>
+
+      <div class="brand-block">
+        <div class="brand-row">
+          <svg class="sakura-emblem" viewBox="0 0 100 100" fill="none">
+            <g transform="translate(50,50)">
+              <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)"/>
+              <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(72)"/>
+              <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(144)"/>
+              <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(216)"/>
+              <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(288)"/>
+              <circle cx="0" cy="0" r="6.5" fill="#1e0b36"/>
+              <circle cx="0" cy="-14" r="1.8" fill="#ffd6f4"/>
+              <circle cx="13" cy="-4" r="1.8" fill="#ffd6f4"/>
+              <circle cx="8" cy="11" r="1.8" fill="#ffd6f4"/>
+              <circle cx="-8" cy="11" r="1.8" fill="#ffd6f4"/>
+              <circle cx="-13" cy="-4" r="1.8" fill="#ffd6f4"/>
+            </g>
+          </svg>
+          <div class="brand-title">Sakura<br>Mobile</div>
+        </div>
+        <div class="brand-sub">Твой путь<br>начинается здесь... ♡</div>
+      </div>
+    </div>
+
+    <div class="container">
+      <!-- Карточка аккаунта: до входа -> Регистрация / Вход; после входа -> Никнейм + Онлайн -->
+      <div class="auth-card" id="authCard">
+        <div class="avatar-ring">
+          <div class="avatar-inner" id="homeAvatar">S</div>
+        </div>
+
+        <!-- Состояние 1: не авторизован -->
+        <div class="auth-actions-col" id="guestActions">
+          <button class="auth-pill-btn" id="btnOpenRegister">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="8" r="4" fill="url(#neonGrad)"/>
+              <path d="M4.5 20C4.5 16.2 7.9 13.8 12 13.8C16.1 13.8 19.5 16.2 19.5 20" fill="url(#neonGrad)"/>
+            </svg>
+            <span>Регистрация</span>
+          </button>
+          <button class="auth-pill-btn" id="btnOpenLogin">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M10 4H17C18.7 4 20 5.3 20 7V17C20 18.7 18.7 20 17 20H10" stroke="url(#neonGrad)" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M4 12H14M14 12L10.5 8.5M14 12L10.5 15.5" stroke="url(#neonGrad)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Вход</span>
+          </button>
+        </div>
+
+        <!-- Состояние 2: авторизован -->
+        <div class="logged-meta hidden" id="loggedMeta">
+          <div class="logged-nick" id="loggedNick">Kent_Trinity</div>
+          <div class="online-pill"><span class="online-dot-green"></span>Онлайн</div>
+        </div>
+        <div class="tile-arr hidden" id="loggedArrow">›</div>
+      </div>
+
+      <!-- Сетка 2x2 -->
+      <div class="grid-2">
+        <button class="neon-tile" data-go="leader">
+          <div class="neon-ico">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M3 16.5L5 6.5L9.8 11.5L12 4.5L14.2 11.5L19 6.5L21 16.5H3Z" fill="url(#neonGrad)"/>
+              <rect x="3" y="18" width="18" height="2.2" rx="1.1" fill="url(#neonGrad)"/>
+            </svg>
+          </div>
+          <div class="tile-txt">Подать заявку на лидера</div>
+          <span class="tile-arr">›</span>
+        </button>
+
+        <button class="neon-tile" data-go="admin">
+          <div class="neon-ico">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 2.5L4.5 5.8V11.6C4.5 16.6 7.7 21.1 12 22.3C16.3 21.1 19.5 16.6 19.5 11.6V5.8L12 2.5Z" fill="url(#neonGrad)"/>
+              <path d="M12 7.5L13.3 10.2L16.3 10.6L14.1 12.7L14.6 15.7L12 14.3L9.4 15.7L9.9 12.7L7.7 10.6L10.7 10.2L12 7.5Z" fill="#1a092e"/>
+            </svg>
+          </div>
+          <div class="tile-txt">Подать заявку на администратора</div>
+          <span class="tile-arr">›</span>
+        </button>
+
+        <button class="neon-tile" data-go="helper">
+          <div class="neon-ico">
+            <svg viewBox="0 0 24 24" fill="none">
+              <g transform="translate(12,12)">
+                <path d="M0,-2 C-3,-6 -4.5,-10 0,-11 C4.5,-10 3,-6 0,-2 Z" fill="url(#neonGrad)"/>
+                <path d="M0,-2 C-3,-6 -4.5,-10 0,-11 C4.5,-10 3,-6 0,-2 Z" fill="url(#neonGrad)" transform="rotate(72)"/>
+                <path d="M0,-2 C-3,-6 -4.5,-10 0,-11 C4.5,-10 3,-6 0,-2 Z" fill="url(#neonGrad)" transform="rotate(144)"/>
+                <path d="M0,-2 C-3,-6 -4.5,-10 0,-11 C4.5,-10 3,-6 0,-2 Z" fill="url(#neonGrad)" transform="rotate(216)"/>
+                <path d="M0,-2 C-3,-6 -4.5,-10 0,-11 C4.5,-10 3,-6 0,-2 Z" fill="url(#neonGrad)" transform="rotate(288)"/>
+                <circle cx="0" cy="0" r="2" fill="#1a092e"/>
+              </g>
+            </svg>
+          </div>
+          <div class="tile-txt">Игровой помощник</div>
+          <span class="tile-arr">›</span>
+        </button>
+
+        <button class="neon-tile" data-go="media">
+          <div class="neon-ico">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect x="3" y="6.5" width="13" height="11" rx="2.5" fill="url(#neonGrad)"/>
+              <path d="M16 10.2L21 7.5V16.5L16 13.8V10.2Z" fill="url(#neonGrad)"/>
+            </svg>
+          </div>
+          <div class="tile-txt">Подать заявку на медиа</div>
+          <span class="tile-arr">›</span>
+        </button>
+      </div>
+
+      <!-- Сетка 2x1: Жалоба и Мои заявки -->
+      <div class="grid-2">
+        <button class="neon-tile" data-go="complaint">
+          <div class="neon-ico">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 3.2L21.2 19.2C21.6 19.9 21.1 20.8 20.3 20.8H3.7C2.9 20.8 2.4 19.9 2.8 19.2L12 3.2Z" fill="url(#neonGrad)"/>
+              <rect x="11.1" y="9" width="1.8" height="5.5" rx="0.9" fill="#1a092e"/>
+              <circle cx="12" cy="17" r="1.1" fill="#1a092e"/>
+            </svg>
+          </div>
+          <div class="tile-txt">Жалоба на администрацию</div>
+          <span class="tile-arr">›</span>
+        </button>
+
+        <button class="neon-tile" data-go="my-apps">
+          <div class="neon-ico">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect x="5" y="3" width="14" height="18" rx="3" fill="url(#neonGrad)"/>
+              <rect x="8.2" y="7.5" width="7.6" height="1.7" rx="0.85" fill="#1a092e"/>
+              <rect x="8.2" y="11.2" width="7.6" height="1.7" rx="0.85" fill="#1a092e"/>
+              <rect x="8.2" y="14.9" width="5" height="1.7" rx="0.85" fill="#1a092e"/>
+            </svg>
+          </div>
+          <div class="tile-txt">Мои заявки</div>
+          <span class="tile-arr">›</span>
+        </button>
+      </div>
+
+      <!-- Открытые наборы -->
+      <div class="glass-card">
+        <div class="card-top">
+          <div class="card-heading">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M4 10V14H7.5L13.5 18.5V5.5L7.5 10H4Z" fill="url(#neonGrad)"/>
+              <path d="M16.5 8.5C17.8 9.6 18.5 10.8 18.5 12C18.5 13.2 17.8 14.4 16.5 15.5" stroke="#ff85d8" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span>Открытые наборы</span>
+          </div>
+          <button class="btn-all" data-go="status">Все →</button>
+        </div>
+        <div id="openRecruitList">
+          <div class="recruit-sub">Загрузка актуальных наборов...</div>
+        </div>
+      </div>
+
+      <!-- Счётчики -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-ring">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="9" cy="8.5" r="3.2" fill="url(#neonGrad)"/>
+              <path d="M3.5 18.5C3.5 15.5 5.9 13.5 9 13.5C12.1 13.5 14.5 15.5 14.5 18.5" fill="url(#neonGrad)"/>
+              <circle cx="16.5" cy="9.5" r="2.4" fill="#ff99e2"/>
+            </svg>
+          </div>
+          <div>
+            <div class="stat-lbl">Пользователей</div>
+            <div class="stat-val" id="statUsers">—</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-ring">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="9" fill="url(#neonGrad)"/>
+              <path d="M8.2 12.2L10.8 14.8L16 9.5" stroke="#1a092e" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <div class="stat-lbl">Заявок</div>
+            <div class="stat-val" id="statApps">—</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-ring">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M6.5 4.5H17.5L21 9.5L12 20L3 9.5L6.5 4.5Z" fill="url(#neonGrad)"/>
+            </svg>
+          </div>
+          <div>
+            <div class="stat-lbl">База знаний</div>
+            <div class="stat-val" style="font-size:0.8rem">5 разделов</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Нижний баннер -->
+      <div class="bottom-banner" data-go="wiki">
+        <svg class="banner-wave" viewBox="0 0 180 100" preserveAspectRatio="none">
+          <path d="M25,100 C72,62 112,22 180,0 L180,100 Z" fill="url(#neonGrad)" opacity="0.38"/>
+          <ellipse cx="95" cy="34" rx="6" ry="2.8" transform="rotate(-25 95 34)" fill="#ff99e2"/>
+          <ellipse cx="138" cy="20" rx="5" ry="2.4" transform="rotate(20 138 20)" fill="#ffd6f4"/>
+          <ellipse cx="122" cy="66" rx="6" ry="2.8" transform="rotate(-15 122 66)" fill="#f45db8"/>
+        </svg>
+
+        <svg class="banner-sakura" viewBox="0 0 100 100" fill="none">
+          <g transform="translate(50,50)">
+            <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)"/>
+            <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(72)"/>
+            <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(144)"/>
+            <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(216)"/>
+            <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(288)"/>
+            <circle cx="0" cy="0" r="6" fill="#1e0b36"/>
+          </g>
+        </svg>
+
+        <div class="banner-txt">
+          <div class="banner-h">Sakura Mobile</div>
+          <div class="banner-p">База знаний, правила, наказания,<br>лидеры и RP термины ♡</div>
+        </div>
+        <div class="tile-arr" style="position:relative;z-index:2">›</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ЭКРАН РЕГИСТРАЦИИ / ВХОДА ==================== -->
+  <div id="screen-auth" class="auth-screen hidden">
+    <div class="auth-hero-bg">
+      <svg class="hero-art" viewBox="0 0 400 280" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <radialGradient id="authMoon" cx="72%" cy="34%" r="52%">
+            <stop offset="0%" stop-color="#ffd6f4" stop-opacity="0.95"/>
+            <stop offset="40%" stop-color="#f45db8" stop-opacity="0.52"/>
+            <stop offset="100%" stop-color="#140622" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="authCloak" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#220e36"/>
+            <stop offset="100%" stop-color="#090410"/>
+          </linearGradient>
+        </defs>
+        <rect width="400" height="280" fill="url(#authMoon)"/>
+        <circle cx="290" cy="88" r="66" fill="#ffd6f4" opacity="0.86"/>
+        <g transform="translate(318, 46)" opacity="0.92">
+          <rect x="33" y="0" width="3" height="20" fill="#ff85d8"/>
+          <path d="M12,26 Q34.5,16 57,26 L50,30 L19,30 Z" fill="#2a1040" stroke="#f45db8" stroke-width="0.8"/>
+          <rect x="23" y="30" width="23" height="14" fill="#180826"/>
+          <path d="M6,46 Q34.5,35 63,46 L55,51 L14,51 Z" fill="#2a1040" stroke="#f45db8" stroke-width="0.9"/>
+          <rect x="19" y="51" width="31" height="17" fill="#180826"/>
+          <path d="M0,70 Q34.5,58 69,70 L60,76 L9,76 Z" fill="#2a1040" stroke="#f45db8" stroke-width="1"/>
+          <rect x="15" y="76" width="39" height="26" fill="#140620"/>
+        </g>
+        <g transform="translate(215, 86)">
+          <path d="M35,28 C25,14 42,2 56,8 C72,4 82,18 75,34 C79,38 74,46 68,46 L40,46 C32,44 30,35 35,28 Z" fill="#12071c"/>
+          <path d="M26,48 L42,42 L68,42 L84,48 L100,155 L10,155 Z" fill="url(#authCloak)" stroke="#f45db8" stroke-width="0.8" stroke-opacity="0.5"/>
+        </g>
+        <path d="M0,18 Q80,34 150,10" stroke="#2d103d" stroke-width="4" fill="none"/>
+        <path d="M400,16 Q345,35 295,18" stroke="#2d103d" stroke-width="4" fill="none"/>
+        <g fill="#f45db8" opacity="0.72">
+          <circle cx="24" cy="20" r="8"/><circle cx="46" cy="14" r="10"/><circle cx="68" cy="24" r="7"/>
+          <circle cx="378" cy="20" r="9"/><circle cx="354" cy="14" r="10"/><circle cx="386" cy="40" r="8"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="auth-center-brand">
+      <svg class="auth-big-flower" viewBox="0 0 100 100" fill="none">
+        <g transform="translate(50,50)">
+          <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)"/>
+          <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(72)"/>
+          <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(144)"/>
+          <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(216)"/>
+          <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(288)"/>
+          <circle cx="0" cy="0" r="6.5" fill="#1e0b36"/>
+          <circle cx="0" cy="-14" r="1.8" fill="#ffd6f4"/>
+          <circle cx="13" cy="-4" r="1.8" fill="#ffd6f4"/>
+          <circle cx="8" cy="11" r="1.8" fill="#ffd6f4"/>
+          <circle cx="-8" cy="11" r="1.8" fill="#ffd6f4"/>
+          <circle cx="-13" cy="-4" r="1.8" fill="#ffd6f4"/>
+        </g>
+      </svg>
+
+      <div class="auth-big-title">Sakura<br>Mobile</div>
+
+      <div class="auth-mode-divider" id="authModeTitle">Регистрация</div>
+
+      <div class="auth-fields-box">
+        <div class="input-pill">
+          <svg viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="8" r="4" fill="url(#neonGrad)"/>
+            <path d="M4.5 20C4.5 16.2 7.9 13.8 12 13.8C16.1 13.8 19.5 16.2 19.5 20" fill="url(#neonGrad)"/>
+          </svg>
+          <input type="text" id="authNick" placeholder="Nickname" autocomplete="off" />
+        </div>
+
+        <div class="input-pill">
+          <svg viewBox="0 0 24 24" fill="none">
+            <rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="url(#neonGrad)"/>
+            <path d="M8 10.5V7.5C8 5.3 9.8 3.5 12 3.5C14.2 3.5 16 5.3 16 7.5V10.5" stroke="url(#neonGrad)" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <input type="password" id="authPass" placeholder="Пароль" />
+          <button type="button" class="eye-btn" id="btnTogglePass" aria-label="Показать пароль">
+            <svg id="eyeIcon" width="21" height="21" viewBox="0 0 24 24" fill="none">
+              <path d="M3 12C5.2 7.6 8.3 5.5 12 5.5C15.7 5.5 18.8 7.6 21 12C18.8 16.4 15.7 18.5 12 18.5C8.3 18.5 5.2 16.4 3 12Z" stroke="#b7a4ce" stroke-width="1.8"/>
+              <circle cx="12" cy="12" r="2.8" stroke="#b7a4ce" stroke-width="1.8"/>
+              <path id="eyeSlash" d="M4 4L20 20" stroke="#b7a4ce" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <button class="auth-submit-btn" id="btnAuthSubmit">
+        <span id="authCheckMark">✓</span>
+        <span id="authSubmitLabel">Регистрация</span>
+      </button>
+
+      <div id="authMsg" style="margin-top:10px; font-size:0.86rem; text-align:center;"></div>
+
+      <div class="auth-switch-hint" id="authSwitchHint">
+        Уже есть аккаунт? <span id="authSwitchLink">Войти</span>
+      </div>
+
+      <button class="auth-back-link" id="btnAuthBack">← Назад</button>
+    </div>
+  </div>
+
+  <!-- ==================== ВНУТРЕННИЕ ЭКРАНЫ ==================== -->
+  <div id="screen-sub" class="hidden">
+    <div class="sub-topbar">
+      <button class="btn-back" id="btnBack">← Назад</button>
+      <div class="sub-title" id="subTitle">Раздел</div>
+    </div>
+
+    <!-- Профиль аккаунта -->
+    <div id="view-account" class="sub-wrap hidden">
+      <div class="glass-card" style="margin-top:0">
+        <div style="display:flex;align-items:center;gap:13px">
+          <div class="avatar-ring" style="width:58px;height:58px">
+            <div class="avatar-inner" id="accAvatar">K</div>
+          </div>
+          <div>
+            <div class="logged-nick" id="accNick">—</div>
+            <div class="online-pill"><span class="online-dot-green"></span>Аккаунт активен</div>
+          </div>
+        </div>
+        <div class="recruit-sub" style="margin-top:12px" id="accCreated"></div>
+        <button class="btn-logout" id="btnLogout">Выйти из аккаунта</button>
+      </div>
+    </div>
+
+    <div id="view-status" class="sub-wrap hidden">
+      <div class="glass-card" id="statusBox" style="margin-top:0">Загрузка...</div>
+    </div>
+
+    <div id="view-leader-orgs" class="sub-wrap hidden">
+      <div class="glass-card" style="margin-top:0">
+        <div class="recruit-sub" style="margin-bottom:10px">Выберите организацию, на которую открыт набор:</div>
+        <div id="orgsBox"></div>
+      </div>
+    </div>
+
+    <div id="view-info" class="sub-wrap hidden">
+      <div id="infoCardsBox"></div>
+      <button class="btn-primary" id="btnContinue">Продолжить к заполнению</button>
+    </div>
+
+    <div id="view-form" class="sub-wrap hidden">
+      <div class="glass-card" style="margin-top:0">
+        <div class="recruit-sub">Заполните все поля ниже и нажмите «Отправить»</div>
+        <div id="formFields"></div>
+        <button class="btn-primary" id="btnSubmit">Отправить заявление</button>
+        <div id="formMsg" style="margin-top:10px; font-size:0.86rem"></div>
+      </div>
+    </div>
+
+    <div id="view-done" class="sub-wrap hidden">
+      <div class="glass-card" style="text-align:center; padding:26px 16px; margin-top:0">
+        <svg style="width:54px;height:54px;margin-bottom:8px;filter:drop-shadow(0 0 12px rgba(244,93,184,0.75))" viewBox="0 0 100 100" fill="none">
+          <g transform="translate(50,50)">
+            <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)"/>
+            <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(72)"/>
+            <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(144)"/>
+            <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(216)"/>
+            <path d="M0,-7 C-13,-22 -18,-41 -3,-45 L0,-39 L3,-45 C18,-41 13,-22 0,-7 Z" fill="url(#neonGrad)" transform="rotate(288)"/>
+            <circle cx="0" cy="0" r="6" fill="#1e0b36"/>
+          </g>
+        </svg>
+        <div style="font-size:1.15rem; font-weight:800">Успешно отправлено!</div>
+        <div class="recruit-sub" style="margin-top:8px; line-height:1.45">
+          Ожидайте ответа от старшей администрации проекта. Уведомление придёт прямо в личные сообщения бота.
+        </div>
+        <button class="btn-primary" data-go="home">Вернуться в меню</button>
+      </div>
+    </div>
+
+    <div id="view-my-apps" class="sub-wrap hidden">
+      <div id="myAppsBox" class="glass-card" style="margin-top:0">Загрузка ваших заявок...</div>
+    </div>
+
+    <div id="view-wiki" class="hidden">
+      <div class="tabs" id="wikiTabs">
+        <button class="tab active" data-tab="punishments">Норма наказаний</button>
+        <button class="tab" data-tab="leaders">Лидеры</button>
+        <button class="tab" data-tab="rules">Общие правила</button>
+        <button class="tab" data-tab="helpers">Правила хелперов</button>
+        <button class="tab" data-tab="rp">RP термины</button>
+      </div>
+      <div class="sub-wrap" style="padding-top:6px">
+        <input class="fld" id="wikiSearch" placeholder="Поиск по правилам, наказаниям или терминам..." style="margin-bottom:10px" />
+        <div id="wikiContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.setHeaderColor) tg.setHeaderColor('#250b3b');
+      if (tg.setBackgroundColor) tg.setBackgroundColor('#08040e');
+    }
+
+    const SVG_ICONS = {
+      crown: `<svg viewBox="0 0 24 24" fill="none"><path d="M3 16.5L5 6.5L9.8 11.5L12 4.5L14.2 11.5L19 6.5L21 16.5H3Z" fill="url(#neonGrad)"/><rect x="3" y="18" width="18" height="2.2" rx="1.1" fill="url(#neonGrad)"/></svg>`,
+      shield: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5L4.5 5.8V11.6C4.5 16.6 7.7 21.1 12 22.3C16.3 21.1 19.5 16.6 19.5 11.6V5.8L12 2.5Z" fill="url(#neonGrad)"/><path d="M12 7.5L13.3 10.2L16.3 10.6L14.1 12.7L14.6 15.7L12 14.3L9.4 15.7L9.9 12.7L7.7 10.6L10.7 10.2L12 7.5Z" fill="#1a092e"/></svg>`,
+      sakura: `<svg viewBox="0 0 24 24" fill="none"><g transform="translate(12,12)"><path d="M0,-2 C-3,-6 -4.5,-10 0,-11 C4.5,-10 3,-6 0,-2 Z" fill="url(#neonGrad)"/><path d="M0,-2 C-3,-6 -4.5,-10 0,-11 C4.5,-10 3,-6 0,-2 Z" fill="url(#neonGrad)" transform="rotate(72)"/><path d="M0,-2 C-3,-6 -4.5,-10 0,-11 C4.5,-10 3,-6 0,-2 Z" fill="url(#neonGrad)" transform="rotate(144)"/><path d="M0,-2 C-3,-6 -4.5,-10 0,-11 C4.5,-10 3,-6 0,-2 Z" fill="url(#neonGrad)" transform="rotate(216)"/><path d="M0,-2 C-3,-6 -4.5,-10 0,-11 C4.5,-10 3,-6 0,-2 Z" fill="url(#neonGrad)" transform="rotate(288)"/><circle cx="0" cy="0" r="2" fill="#1a092e"/></g></svg>`,
+      media: `<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="6.5" width="13" height="11" rx="2.5" fill="url(#neonGrad)"/><path d="M16 10.2L21 7.5V16.5L16 13.8V10.2Z" fill="url(#neonGrad)"/></svg>`,
+    };
+
+    const state = {
+      position: null,
+      org: null,
+      status: null,
+      account: null,
+      authMode: 'register',
+      wikiTab: 'punishments',
+    };
+
+    const INFO_BLOCKS = {
+      admin: [
+        { head: 'Пост Администратора Sakura Mobile', body: 'Всего 3 этапа отбора:\n1. Ваше заявление\n2. Прохождение обзвона\n3. Согласование кандидатуры с руководством проекта' },
+        { head: 'Критерии отбора', body: '1. Возраст 14+ лет (есть исключения)\n2. Адекватность и грамотность\n3. Знания правил сервера и администрации\n4. Ориентирование по местности / GPS\n5. Наличие 3+ уровня в игре\n6. Выполнение суточной нормы\n7. Отсутствие подписок на паблики с продажей вирт / сливами' },
+      ],
+      helper: [
+        { head: 'Пост Игрового помощника (Саппорта)', body: 'Внимание! Перед подачей заявления внимательно ознакомьтесь со всеми правилами сервера!' },
+        { head: 'Критерии', body: '1. Возраст 15+ (Есть исключение до 14)\n2. Адекватность и грамотность\n3. Знать термины RolePlay\n4. Знать команды мода и сам мод в целом\n5. Знать правила сервера\n6. Иметь 5-й игровой уровень и выше\n7. Суточный онлайн 2+ часов\n8. Не иметь за последний месяц варнов/банов\n9. Не иметь серьёзных причин наказаний (оск.адм/упом.родных)\n10. Скриншот статистики и истории наказаний не старше 3-х дней' },
+        { head: 'Примечание', body: 'Саппорт — не простая должность, у него есть свои обязанности. Если не уверены в готовности уделять время и силы — не пишите заявку.' },
+      ],
+      complaint: [
+        { head: 'Жалоба на администрацию', body: 'Заполните форму ниже. Рассмотрение занимает до 24 часов.' },
+        { head: 'Примечание', body: '1. Если с момента выдачи наказания прошло более 7 дней — жалоба рассмотрению не подлежит (исключения возможны).\n2. Фрапс более 2 минут и без тайм-кода не рассматривается.\n3. При задержке рассмотрения свыше 24 часов жалоба может быть одобрена автоматически (есть исключения).\n4. ГА/зГА предоставляют док-ва нарушения игрока в обрезанном формате.' },
+      ],
+      media: [
+        { head: 'Пост Медиа-администратора', body: 'Подача заявки на медиа-партнёрство проекта Sakura Mobile. После проверки анкеты с вами свяжутся в Telegram.' },
+      ],
+      leader: (org) => [
+        { head: `Пост лидера: ${org}`, body: 'На должность требуется ответственный игрок с хорошим онлайном.' },
+        { head: 'Требования', body: '• Адекватность, сдержанность, грамотная речь\n• Норма лидера — не менее 2 часов в день\n• Без серьёзных наказаний за последний месяц (варны / баны)\n• Наличие Telegram с рабочим микрофоном\n• Игровой уровень 3+\n• Возраст 14+ (есть исключения)\n• Знание правил лидеров, RP отыгровки и RP терминов' },
+      ],
+    };
+
+    const FORMS = {
+      admin: [
+        { label: 'Ваш игровой никнейм' },
+        { label: 'Игровой уровень' },
+        { label: 'Ваш возраст' },
+        { label: 'Ваш часовой пояс' },
+        { label: 'Ознакомлены ли вы с правилами проекта?' },
+        { label: 'Ознакомлены ли вы с правилами Администрации?' },
+        { label: 'Готовы ли выполнять суточную норму администрации?' },
+      ],
+      media: [
+        { label: 'Ваш игровой никнейм' },
+        { label: 'Игровой уровень' },
+        { label: 'Ваш возраст' },
+        { label: 'Ваш часовой пояс' },
+        { label: 'Ознакомлены ли вы с правилами проекта?' },
+        { label: 'Ознакомлены ли вы с правилами Медиа-администратора?' },
+        { label: 'Готовы ли выполнять суточную норму Медиа-администратора?' },
+      ],
+      leader: [
+        { label: 'Ваш никнейм' },
+        { label: 'Игровой уровень' },
+        { label: 'Имелись ли Варны / Баны?' },
+        { label: 'Ваше имя' },
+        { label: 'Ваш возраст' },
+        { label: 'Ваш часовой пояс' },
+        { label: 'Ваши улучшения', area: true },
+        { label: 'Были ли ранее лидером на нашем проекте?' },
+        { label: 'Ваш средний суточный онлайн' },
+        { label: 'Ссылка на ваш аккаунт телеграмм' },
+      ],
+      helper: [
+        { section: 'IC Информация' },
+        { label: 'Ваш ник-нейм' },
+        { label: 'Игровой уровень' },
+        { label: 'Скриншот статистики (ссылка)' },
+        { label: 'Скриншот истории наказаний (ссылка)' },
+        { label: 'Имелись ли баны/варны' },
+        { label: 'Имелись ли лидерки (если да, какие)' },
+        { label: 'Скриншот истории смены ник-нейма (ссылка)' },
+        { section: 'OOC Информация' },
+        { label: 'Ваше имя' },
+        { label: 'Подробная информация о вас в жизни', area: true },
+        { label: 'Реальный возраст' },
+        { label: 'Суточный онлайн' },
+        { label: 'Страна/Город проживания' },
+        { label: 'Ссылка на страницу VK' },
+        { label: 'Логин Дискорд' },
+      ],
+      complaint: [
+        { label: 'Ваш Nick_Name' },
+        { label: 'Nick_Name администратора' },
+        { label: 'Дата выдачи/получения наказания' },
+        { label: 'Суть жалобы', area: true },
+        { label: 'Доказательства (ссылка на скрин/видео)' },
+      ],
+    };
+
+    const WIKI_DATA = {
+      punishments: [
+        { sec: 'Нарушения в игре и RP', items: [
+          'DM — деморган 30 минут',
+          'DM in GreenZone — деморган 40-60 минут',
+          'DM в интерьере — деморган 50 минут',
+          'DM car — деморган 10-20 минут',
+          'Массовый DM (3+) — деморган 60 минут / варн / бан 1-3 дня',
+          'DM на слете — деморган 60-90 минут',
+          'Помеха на слете недвижимости — варн',
+          'Стрельба в GZ — деморган 10 минут',
+          'NonRP действия — деморган 10 минут',
+          'NonRP поведение в казино — деморган 5-10 минут',
+          'AFK при аресте/смерти, OFF при аресте — деморган 30 минут',
+          'DM в КПЗ (NonRP cop) — варн',
+          'Слив склада фракции — деморган 30 минут | В крупном размере — варн',
+          'Массовые СК у дома семьи — варн / бан 3 дня',
+          'Багоюз — деморган 60 минут, при повторе варн',
+          'DB — деморган 20 минут | Team Kill — деморган 40 минут (повтор — варн)',
+          'Revenge Kill — деморган 30 минут | Spawn Kill — деморган 40 минут',
+          'Нарушение ПДД (таран, встречка и т.д.) — деморган 10-20 минут',
+          'Срыв МП / Помеха МП — спавн / кик | Помеха на наборе — кик',
+          'Помеха игрокам (AFK на спавне/дороге) — спавн / кик',
+          'Помеха работе администрации — спавн',
+        ]},
+        { sec: 'Аккаунты, вирты, читы и серьёзные нарушения', items: [
+          'Использование читов — бан 31+ дней / ЧС проекта',
+          'Передача / продажа / покупка / угон аккаунта — перманентная блокировка',
+          'Продажа / попытка продажи виртов или имущества за реал — перманентная блокировка / ЧСП',
+          'Покупка виртов — бан 31 день + обнуление; повторно — перманентная блокировка',
+          'Попытка покупки виртов/имущества — бан 14 дней + ЧС постов',
+          'Продажа бизнеса ниже гос. стоимости / обход через имущество — бан 31 день',
+          'Бизнес на мультиаккаунте при наличии на основе — основа 31 день, твинк пермбан',
+          'Обмен виртов/имущества между серверами — перманентная блокировка',
+          'Авто-кликер — бан 3 дня | Бот (тир, работа и др.) — бан 31 день',
+          'Оскорбительные ник-неймы — перманентная блокировка',
+          'Блат на посту лидера/администратора — бан 31+ дней',
+          'Клевета / ложные слухи об администрации — бан 7-14 дней',
+          'Слив аккаунта / реклама сторонних ресурсов — перманентная блокировка',
+          'Поддержка сливщиков/продавцов вирт / слив личных данных / травля — бан 31 дн - пермбан + ОЧС Постов',
+          'Любое покрывательство сливщиков, барыг, ЧС-ников — бан 31 дн - пермбан',
+        ]},
+        { sec: 'Чаты и голосовой чат', items: [
+          'MG — мут 10-20 минут',
+          'Знаки или транслит в IC чат — мут 10 минут',
+          'Грубый мат / неадекватное поведение в VIP чате — мут 30 минут',
+          'Оскорбление родни (в т.ч. «mq») — мут 180 минут, повтор — бан 1-7 дней',
+          'Флуд — мут 20 минут | Флуд (/me /do) — мут 30 минут | Флуд документами — кик',
+          'Выдача себя за администратора — мут 60 минут, повтор — бан 3 дня',
+          'Угроза баном/варном — мут 30 минут',
+          'Розжиг межнациональной розни — мут 20-60 минут / бан 1-5 дней',
+          'Рынок в гос. местах (/s) или рабочих чатах (/r, /rr) — мут 10 минут',
+          'Музыка в Voice Chat — мут 10 минут | Неадекватное поведение в Voice Chat — мут 20-30 минут',
+        ]},
+      ],
+      rules: [
+        { sec: '1. Общие положения', items: [
+          '1.1. Любой игрок вправе обжаловать наказание в течение 7 дней в разделе «Жалобы на администрацию».',
+          '1.2. Посетивший проект Sakura RolePlay считается ознакомленным со всеми правилами.',
+          '1.3. Правила действуют на всех игроков независимо от статуса.',
+          '1.4. Правила могут изменяться руководством проекта.',
+          '1.5. Язык общения в IC чатах и RP ситуациях — русский | Устное предупреждение / Мут 20 минут.',
+        ]},
+        { sec: '2. Ник игрока', items: [
+          '2.1. Формат ника: «Имя_Фамилия», первые буквы заглавные.',
+          '2.2. С Non-RP ником невозможно получить повышение в организациях.',
+          '2.3. Имя и фамилия не несут смысловой нагрузки (запрещены Vladik_Pushka, Katya_Krasivaya; исключения — Grozniy и др.).',
+          '2.4. Запрещены цифры и знаки, кроме латинского алфавита.',
+          '2.5. Оскорбительные/нецензурные ники — смена ника / перманентная блокировка.',
+          '2.6–2.7. Запрещены ники, дублирующие существующих игроков, администраторов и медиа.',
+        ]},
+        { sec: '3. Игровой аккаунт', items: [
+          '3.1–3.3. Игрок сам отвечает за сохранность аккаунта; привязка e-mail обязательна для защиты; утерянные аккаунты не восстанавливаются.',
+          '3.4–3.6. Запрещены продажа/покупка виртов, аккаунтов, имущества за реал, покупка не через сайт и угон аккаунтов.',
+          '3.7–3.10. Запрещены бизнес на твинках при наличии на основе, мультиаккаунты у лидеров, участие в конкурсах барыг, межсерверный обмен и покрывательство вредителей.',
+        ]},
+      ],
+      helpers: [
+        { sec: 'Обязанности и повышение', items: [
+          '1.01–1.02. Агент поддержки отвечает на вопросы игроков и помогает понять системы; руководство — ГА, зГА, ГС, зГС и следящие.',
+          '1.03–1.04. Минимум для кандидата на модератора: 10 дней на посту саппорта и 500 ответов, с одобрения ГС и ГА.',
+          '1.05–1.08. Доступны выходные/отпуск по согласованию с ГС/зГС; действует система выговоров; саппорт — IC персонаж.',
+        ]},
+        { sec: 'Основные правила саппорта', items: [
+          '2.01. Даётся 3 попытки пройти тестирование на знание правил.',
+          '2.03. При уходе ПСЖ или снятии возможен бан до 14 дней (при сроке от 10 дней ПСЖ — без бана).',
+          '2.04–2.05. Запрещено совмещать с другими должностями и менять ник без разрешения ГА.',
+          '2.06–2.08. Запрещены отписки «Уточните» / «РП путем»; обязательны субординация, привязки к Telegram и e-mail и доп. защита.',
+        ]},
+      ],
+      rp: [
+        { sec: 'Основные понятия', items: [
+          'RP (Role Play) — ролевая игра по ролям.',
+          'NRP (NonRP) — действия за рамками ролевой игры.',
+          'OOC (Out Of Character) — внеигровая информация (NonRP чат, общение с админами).',
+          'IC (In Character) — внутриигровая информация и действия персонажа.',
+        ]},
+        { sec: 'Главные термины', items: [
+          'MG (MetaGaming) — использование OOC информации в IC процессе.',
+          'DM (DeathMatch) — убийство или нанесение урона без веской IC причины.',
+          'DB (DriveBy) — убийство или нанесение урона транспортом без IC причины.',
+          'TK (Team Kill) — убийство члена своей или союзной фракции.',
+          'SK (Spawn Kill) — убийство/урон на спавне или титульной территории фракции.',
+          'RK (Revenge Kill) — убийство из мести, возврат на место смерти в течение 15 минут.',
+          'PG (PowerGaming) — нереальные возможности персонажа, отсутствие страха за жизнь.',
+          'Mass DM — убийство или урон без IC причины 3 и более игрокам.',
+        ]},
+        { sec: 'Дополнительные термины', items: [
+          'FF (Friendly Fire) — урон по союзникам без убийства.',
+          'ЗЗ (Зелёная Зона) — зоны и интерьеры, где запрещены оружие и урон.',
+          'FR / FM — быстрая перезарядка и быстрое перемещение багом.',
+          'BH / WH — прыжки при беге (Bunny Hop) и прыжки на мото/вело на скорости (Wheel Hopping).',
+          'CK (Character Kill) — RP убийство персонажа.',
+          'AFK — бездействие игрока | GM — режим бессмертия | LVL — игровой уровень.',
+        ]},
+      ],
+    };
+
+    function showMainHome() {
+      document.getElementById('screen-auth').classList.add('hidden');
+      document.getElementById('screen-sub').classList.add('hidden');
+      document.getElementById('screen-home').classList.remove('hidden');
+    }
+
+    function showAuthScreen(mode = 'register') {
+      state.authMode = mode;
+      const isReg = mode === 'register';
+      document.getElementById('authModeTitle').textContent = isReg ? 'Регистрация' : 'Вход';
+      document.getElementById('authSubmitLabel').textContent = isReg ? 'Регистрация' : 'Войти';
+      document.getElementById('authSwitchHint').innerHTML = isReg
+        ? 'Уже есть аккаунт? <span id="authSwitchLink">Войти</span>'
+        : 'Нет аккаунта? <span id="authSwitchLink">Регистрация</span>';
+      document.getElementById('authMsg').textContent = '';
+      document.getElementById('authSwitchLink').onclick = () => showAuthScreen(isReg ? 'login' : 'register');
+
+      document.getElementById('screen-home').classList.add('hidden');
+      document.getElementById('screen-sub').classList.add('hidden');
+      document.getElementById('screen-auth').classList.remove('hidden');
+    }
+
+    function showSubScreen(view, title = '') {
+      document.getElementById('screen-home').classList.add('hidden');
+      document.getElementById('screen-auth').classList.add('hidden');
+      document.getElementById('screen-sub').classList.remove('hidden');
+      document.getElementById('subTitle').textContent = title;
+
+      ['account', 'status', 'leader-orgs', 'info', 'form', 'done', 'my-apps', 'wiki'].forEach(v => {
+        document.getElementById('view-' + v)?.classList.toggle('hidden', v !== view);
+      });
+
+      document.getElementById('btnBack').onclick = () => {
+        if (view === 'form') {
+          showSubScreen('info', document.getElementById('subTitle').textContent);
+        } else if (view === 'info' && state.position === 'leader') {
+          showSubScreen('leader-orgs', 'Выбор организации');
+        } else {
+          showMainHome();
+        }
+      };
+    }
+
+    async function api(path, opts = {}) {
+      const initData = tg?.initData || '';
+      const res = await fetch(path, {
+        ...opts,
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Telegram-Init-Data': initData,
+          ...(opts.headers || {}),
+        },
+      });
+      return res.json();
+    }
+
+    function applyAuthUI() {
+      const acc = state.account;
+      const u = tg?.initDataUnsafe?.user;
+      const av = document.getElementById('homeAvatar');
+      if (u?.photo_url) {
+        av.innerHTML = `<img src="${u.photo_url}" alt="" />`;
+      } else {
+        const letter = (acc?.nickname || u?.first_name || 'S').charAt(0).toUpperCase();
+        av.textContent = letter;
+      }
+
+      if (acc && acc.nickname) {
+        document.getElementById('guestActions').classList.add('hidden');
+        document.getElementById('loggedMeta').classList.remove('hidden');
+        document.getElementById('loggedArrow').classList.remove('hidden');
+        document.getElementById('loggedNick').textContent = acc.nickname;
+        document.getElementById('accNick').textContent = acc.nickname;
+        document.getElementById('accAvatar').textContent = acc.nickname.charAt(0).toUpperCase();
+        document.getElementById('accCreated').textContent = acc.created_at
+          ? 'Дата регистрации: ' + acc.created_at.slice(0, 10)
+          : '';
+      } else {
+        document.getElementById('guestActions').classList.remove('hidden');
+        document.getElementById('loggedMeta').classList.add('hidden');
+        document.getElementById('loggedArrow').classList.add('hidden');
+      }
+    }
+
+    function renderOpenRecruits() {
+      const s = state.status;
+      const box = document.getElementById('openRecruitList');
+      if (!s) return;
+      const items = [];
+      for (const [org, open] of Object.entries(s.leader || {})) {
+        if (open) items.push({ icon: SVG_ICONS.crown, title: `Лидер: ${org}`, sub: 'Заявки открыты', go: 'leader_direct', org });
+      }
+      if (s.admin) items.push({ icon: SVG_ICONS.shield, title: 'Администратор проекта', sub: 'Набор открыт', go: 'admin' });
+      if (s.helper) items.push({ icon: SVG_ICONS.sakura, title: 'Игровой помощник', sub: 'Набор открыт', go: 'helper' });
+      if (s.media) items.push({ icon: SVG_ICONS.media, title: 'Медиа-администратор', sub: 'Набор открыт', go: 'media' });
+
+      if (!items.length) {
+        box.innerHTML = '<div class="recruit-sub">Сейчас все наборы закрыты. Следите за рассылкой!</div>';
+        return;
+      }
+
+      box.innerHTML = items.slice(0, 3).map(it => `
+        <div class="recruit-row">
+          <div class="recruit-left">
+            <div class="round-badge">${it.icon}</div>
+            <div style="min-width:0">
+              <div class="recruit-title">${it.title}</div>
+              <div class="recruit-sub">${it.sub}</div>
+            </div>
+          </div>
+          <button class="btn-more" data-quick="${it.go}" data-org="${it.org || ''}">Подробнее</button>
+        </div>
+      `).join('');
+
+      box.querySelectorAll('[data-quick]').forEach(btn => {
+        btn.onclick = () => {
+          const q = btn.dataset.quick;
+          if (q === 'leader_direct') {
+            state.position = 'leader';
+            state.org = btn.dataset.org;
+            renderInfoCards(INFO_BLOCKS.leader(state.org));
+            document.getElementById('btnContinue').onclick = () => openForm();
+            showSubScreen('info', `Лидер — ${state.org}`);
+          } else {
+            openPositionFlow(q);
+          }
+        };
+      });
+    }
+
+    function renderInfoCards(blocks) {
+      document.getElementById('infoCardsBox').innerHTML = blocks.map(b => `
+        <div class="glass-card" style="margin-top:0; margin-bottom:10px">
+          <div class="leader-org" style="text-align:left; margin-bottom:6px">${b.head}</div>
+          <div style="font-size:0.86rem; line-height:1.45; white-space:pre-line; color:#f4e8ff">${b.body}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderAllStatus() {
+      const s = state.status;
+      if (!s) return;
+      let html = `
+        <div class="recruit-row"><div class="recruit-title">Администратор</div><span class="badge-st ${s.admin ? 'st-approved' : 'st-rejected'}">${s.admin ? 'Открыто' : 'Закрыто'}</span></div>
+        <div class="recruit-row"><div class="recruit-title">Игровой помощник</div><span class="badge-st ${s.helper ? 'st-approved' : 'st-rejected'}">${s.helper ? 'Открыто' : 'Закрыто'}</span></div>
+        <div class="recruit-row"><div class="recruit-title">Медиа-администратор</div><span class="badge-st ${s.media ? 'st-approved' : 'st-rejected'}">${s.media ? 'Открыто' : 'Закрыто'}</span></div>
+        <div class="sec-tag">Лидеры организаций</div>
+      `;
+      for (const [org, open] of Object.entries(s.leader || {})) {
+        html += `<div class="recruit-row"><div class="recruit-title">${org}</div><span class="badge-st ${open ? 'st-approved' : 'st-rejected'}">${open ? 'Открыто' : 'Закрыто'}</span></div>`;
+      }
+      document.getElementById('statusBox').innerHTML = html;
+    }
+
+    function renderOrgs() {
+      const s = state.status?.leader || {};
+      const box = document.getElementById('orgsBox');
+      const orgs = Object.keys(s);
+      box.innerHTML = orgs.map(org => {
+        const open = s[org];
+        return `<button class="org-item-btn" data-org="${org}" ${open ? '' : 'disabled'}>
+          <span>${org}</span>
+          <span class="badge-st ${open ? 'st-approved' : 'st-rejected'}">${open ? 'Открыто' : 'Закрыто'}</span>
+        </button>`;
+      }).join('');
+      box.querySelectorAll('[data-org]').forEach(btn => {
+        btn.onclick = () => {
+          state.org = btn.dataset.org;
+          renderInfoCards(INFO_BLOCKS.leader(state.org));
+          document.getElementById('btnContinue').onclick = () => openForm();
+          showSubScreen('info', `Лидер — ${state.org}`);
+        };
+      });
+    }
+
+    function openForm() {
+      const fields = FORMS[state.position] || [];
+      const box = document.getElementById('formFields');
+      let num = 0;
+      box.innerHTML = fields.map(f => {
+        if (f.section) return `<div class="sec-tag">${f.section}</div>`;
+        num++;
+        const defaultVal = (num === 1 && state.account?.nickname) ? ` value="${state.account.nickname}"` : '';
+        const input = f.area
+          ? `<textarea class="fld" data-lbl="${num}. ${f.label}" placeholder="Введите ответ..."></textarea>`
+          : `<input class="fld" data-lbl="${num}. ${f.label}" placeholder="Введите ответ..."${defaultVal} />`;
+        return `<label class="fld-lbl">${num}. ${f.label}</label>${input}`;
+      }).join('');
+      document.getElementById('formMsg').textContent = '';
+      showSubScreen('form', 'Заполнение анкеты');
+    }
+
+    async function openPositionFlow(go) {
+      if (!state.status) state.status = await api('/api/status');
+      state.position = go;
+      state.org = null;
+
+      if (go === 'admin') {
+        if (!state.status.admin) return alert('Заявки на Администратора сейчас закрыты');
+        renderInfoCards(INFO_BLOCKS.admin);
+        document.getElementById('btnContinue').onclick = () => openForm();
+        showSubScreen('info', 'Администратор');
+      } else if (go === 'helper') {
+        if (!state.status.helper) return alert('Заявки на Игрового помощника сейчас закрыты');
+        renderInfoCards(INFO_BLOCKS.helper);
+        document.getElementById('btnContinue').onclick = () => openForm();
+        showSubScreen('info', 'Игровой помощник');
+      } else if (go === 'media') {
+        if (!state.status.media) return alert('Заявки на Медиа-админа сейчас закрыты');
+        renderInfoCards(INFO_BLOCKS.media);
+        document.getElementById('btnContinue').onclick = () => openForm();
+        showSubScreen('info', 'Медиа-админ');
+      } else if (go === 'complaint') {
+        renderInfoCards(INFO_BLOCKS.complaint);
+        document.getElementById('btnContinue').onclick = () => openForm();
+        showSubScreen('info', 'Жалоба на администрацию');
+      } else if (go === 'leader') {
+        const any = Object.values(state.status.leader || {}).some(Boolean);
+        if (!any) return alert('Заявки на Лидера сейчас закрыты');
+        renderOrgs();
+        showSubScreen('leader-orgs', 'Выбор организации');
+      }
+    }
+
+    async function loadMyApps() {
+      showSubScreen('my-apps', 'Мои заявки');
+      const box = document.getElementById('myAppsBox');
+      box.innerHTML = '<div class="recruit-sub">Загрузка...</div>';
+      try {
+        const res = await api('/api/my_apps');
+        const items = res.items || [];
+        if (!items.length) {
+          box.innerHTML = '<div class="recruit-sub">У вас пока нет отправленных заявок.</div>';
+          return;
+        }
+        const stMap = {
+          pending: ['На рассмотрении', 'st-pending'],
+          approved: ['Одобрено', 'st-approved'],
+          rejected: ['Отказано', 'st-rejected'],
+        };
+        box.innerHTML = items.map(it => {
+          const [stText, stCls] = stMap[it.status] || ['На рассмотрении', 'st-pending'];
+          const dt = (it.date || '').slice(0, 16).replace('T', ' ');
+          return `
+            <div class="recruit-row" style="align-items:flex-start">
+              <div>
+                <div class="recruit-title">${it.label}</div>
+                <div class="recruit-sub">${dt}</div>
+              </div>
+              <span class="badge-st ${stCls}">${stText}</span>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        box.innerHTML = '<div class="err">Не удалось загрузить заявки</div>';
+      }
+    }
+
+    function renderWiki() {
+      const q = (document.getElementById('wikiSearch').value || '').trim().toLowerCase();
+      const box = document.getElementById('wikiContent');
+
+      if (state.wikiTab === 'leaders') {
+        const ll = state.status?.leaders_list || { gos: [], opg: [] };
+        const renderGroup = (title, arr) => {
+          const filtered = arr.filter(x => !q || x.org.toLowerCase().includes(q) || x.nick.toLowerCase().includes(q));
+          if (!filtered.length) return '';
+          return `<div class="sec-tag">${title}</div>` + filtered.map(x => `
+            <div class="leader-card">
+              <div class="leader-org">${x.org}</div>
+              <div class="leader-nick">${x.nick}</div>
+              <div class="leader-meta">${x.term}<br>${x.warns}</div>
+            </div>
+          `).join('');
+        };
+        box.innerHTML = renderGroup('Государственные организации', ll.gos || []) +
+                        renderGroup('Нелегальные организации', ll.opg || []) ||
+                        '<div class="glass-card recruit-sub">Ничего не найдено</div>';
+        return;
+      }
+
+      const groups = WIKI_DATA[state.wikiTab] || [];
+      let html = '';
+      for (const g of groups) {
+        const items = g.items.filter(line => !q || line.toLowerCase().includes(q) || g.sec.toLowerCase().includes(q));
+        if (!items.length) continue;
+        html += `<div class="sec-tag">${g.sec}</div>` + items.map(line => `<div class="wiki-entry">${line}</div>`).join('');
+      }
+      box.innerHTML = html || '<div class="glass-card recruit-sub">По вашему запросу ничего не найдено.</div>';
+    }
+
+    // Авторизация: кнопки и форма
+    document.getElementById('btnOpenRegister').onclick = () => showAuthScreen('register');
+    document.getElementById('btnOpenLogin').onclick = () => showAuthScreen('login');
+    document.getElementById('btnAuthBack').onclick = () => showMainHome();
+    document.getElementById('loggedMeta').onclick = () => showSubScreen('account', 'Аккаунт');
+
+    document.getElementById('btnTogglePass').onclick = () => {
+      const inp = document.getElementById('authPass');
+      const isPass = inp.type === 'password';
+      inp.type = isPass ? 'text' : 'password';
+      document.getElementById('eyeSlash').style.display = isPass ? 'none' : 'block';
+    };
+
+    document.getElementById('btnAuthSubmit').onclick = async () => {
+      const nick = document.getElementById('authNick').value.trim();
+      const pass = document.getElementById('authPass').value;
+      const msg = document.getElementById('authMsg');
+      if (!nick || !pass) {
+        msg.innerHTML = '<span class="err">Введите Nickname и пароль</span>';
+        return;
+      }
+      const btn = document.getElementById('btnAuthSubmit');
+      btn.disabled = true;
+      msg.textContent = '';
+      try {
+        const endpoint = state.authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+        const res = await api(endpoint, { method: 'POST', body: JSON.stringify({ nickname: nick, password: pass }) });
+        if (res.ok) {
+          state.account = { nickname: res.nickname, created_at: new Date().toISOString() };
+          applyAuthUI();
+          showMainHome();
+        } else {
+          msg.innerHTML = `<span class="err">${res.error || 'Ошибка'}</span>`;
+        }
+      } catch (e) {
+        msg.innerHTML = '<span class="err">Ошибка соединения с сервером</span>';
+      }
+      btn.disabled = false;
+    };
+
+    document.getElementById('btnLogout').onclick = async () => {
+      await api('/api/auth/logout', { method: 'POST' });
+      state.account = null;
+      applyAuthUI();
+      showMainHome();
+    };
+
+    // Справочник
+    document.querySelectorAll('#wikiTabs .tab').forEach(tab => {
+      tab.onclick = () => {
+        document.querySelectorAll('#wikiTabs .tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        state.wikiTab = tab.dataset.tab;
+        renderWiki();
+      };
+    });
+    document.getElementById('wikiSearch').oninput = renderWiki;
+
+    // Отправка заявки / жалобы
+    document.getElementById('btnSubmit').onclick = async () => {
+      const inputs = [...document.querySelectorAll('#formFields [data-lbl]')];
+      if (inputs.some(inp => !inp.value.trim())) {
+        document.getElementById('formMsg').innerHTML = '<span class="err">Заполните все поля!</span>';
+        return;
+      }
+      const text = inputs.map(inp => `${inp.dataset.lbl}: ${inp.value.trim()}`).join('\n');
+      const btn = document.getElementById('btnSubmit');
+      btn.disabled = true;
+      try {
+        const res = await api('/api/apply', {
+          method: 'POST',
+          body: JSON.stringify({ position: state.position, org: state.org, text }),
+        });
+        if (res.ok) {
+          showSubScreen('done', 'Готово');
+        } else {
+          document.getElementById('formMsg').innerHTML = `<span class="err">${res.error || 'Ошибка отправки'}</span>`;
+        }
+      } catch (e) {
+        document.getElementById('formMsg').innerHTML = '<span class="err">Ошибка сети</span>';
+      }
+      btn.disabled = false;
+    };
+
+    // Навигация
+    document.querySelectorAll('[data-go]').forEach(el => {
+      el.onclick = async () => {
+        const go = el.dataset.go;
+        if (go === 'home') return showMainHome();
+        if (go === 'status') {
+          showSubScreen('status', 'Все наборы');
+          if (!state.status) state.status = await api('/api/status');
+          renderAllStatus();
+          return;
+        }
+        if (go === 'my-apps') return loadMyApps();
+        if (go === 'wiki') {
+          showSubScreen('wiki', 'База знаний');
+          if (!state.status) state.status = await api('/api/status');
+          renderWiki();
+          return;
+        }
+        await openPositionFlow(go);
+      };
+    });
+
+    (async () => {
+      try {
+        const [me, st] = await Promise.all([api('/api/auth/me'), api('/api/status')]);
+        if (me?.logged_in) {
+          state.account = { nickname: me.nickname, created_at: me.created_at };
+        }
+        state.status = st;
+        document.getElementById('statUsers').textContent = st?.stats?.users ?? '0';
+        document.getElementById('statApps').textContent = st?.stats?.apps ?? '0';
+        renderOpenRecruits();
+      } catch (_) {}
+      applyAuthUI();
+    })();
+  </script>
+</body>
+</html>
