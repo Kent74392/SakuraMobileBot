@@ -1,24 +1,22 @@
 import os
 import json
 import logging
-import hmac
-import hashlib
-import time
-from urllib.parse import parse_qsl
-
-from aiohttp import web
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import CommandStart, Command
-from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton, BotCommand, WebAppInfo
+from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton, BotCommand
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.enums import ParseMode
 from aiogram.client.default import DefaultBotProperties
 from dotenv import load_dotenv
+from aiohttp import web
+import hashlib
+import hmac
+from urllib.parse import parse_qsl
 
 load_dotenv()
 
@@ -46,14 +44,6 @@ BANS_FILE = DATA_DIR / "bans.json"
 COOLDOWNS_FILE = DATA_DIR / "cooldowns.json"
 
 COOLDOWN_HOURS = 2
-MINI_APP_URL = os.getenv("MINI_APP_URL", "").strip().rstrip("/")
-WEBAPP_HOST = os.getenv("WEBAPP_HOST", "0.0.0.0")
-WEBAPP_PORT = int(os.getenv("WEBAPP_PORT", "8080"))
-
-# Mini App frontend embedded in this single file; no separate static files required.
-MINI_APP_HTML = '<!doctype html>\n<html lang="ru">\n<head>\n  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n  <meta name="theme-color" content="#100d18"><title>Sakura Mobile</title>\n  <link rel="stylesheet" href="/style.css">\n  <script src="https://telegram.org/js/telegram-web-app.js"></script>\n</head>\n<body>\n  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>\n  <main class="shell">\n    <header class="topbar"><div class="brand-mark">桜</div><div class="brand"><b>SAKURA <span>MOBILE</span></b><small>ПАНЕЛЬ СООБЩЕСТВА</small></div><div class="online"><i></i> ONLINE</div></header>\n    <section class="welcome panel"><div><div class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</div><h1>Привет, <span id="user-name">Игрок</span></h1><p>Добро пожаловать в Sakura Mobile</p></div><div class="avatar" id="avatar">🌸</div></section>\n    <nav class="tabs" id="tabs">\n      <button class="tab active" data-page="home">⌂<span>Главная</span></button>\n      <button class="tab" data-page="applications">▤<span>Заявки</span></button>\n      <button class="tab" data-page="organizations">♧<span>Организации</span></button>\n      <button class="tab" data-page="news">◈<span>Новости</span></button>\n      <button class="tab hidden" id="admin-tab" data-page="admin">⚙<span>Управление</span></button>\n    </nav>\n    <div id="notice" class="notice hidden"></div>\n    <section id="page-home" class="page">\n      <div class="section-head"><div><div class="eyebrow">OVERVIEW</div><h2>Твоя панель</h2></div><span class="pill">Sakura ID</span></div>\n      <div class="quick-grid">\n        <button class="quick-card" data-go="applications"><span class="quick-icon pink">▤</span><b>Мои заявки</b><small>Статусы и история</small></button>\n        <button class="quick-card" data-go="organizations"><span class="quick-icon purple">♧</span><b>Организации</b><small>Набор и направления</small></button>\n        <button class="quick-card" data-go="news"><span class="quick-icon blue">◈</span><b>Новости</b><small>Объявления проекта</small></button>\n        <button class="quick-card" data-go="profile"><span class="quick-icon gold">◎</span><b>Мой профиль</b><small>Данные аккаунта</small></button>\n      </div>\n      <div class="section-head compact"><div><div class="eyebrow">RECRUITMENT</div><h2>Открытый набор</h2></div></div>\n      <div id="open-positions" class="stack"></div>\n      <div class="hint">Заявки отправляются напрямую в систему Sakura Mobile. Решение администрации появится в разделе «Заявки».</div>\n    </section>\n    <section id="page-applications" class="page hidden">\n      <div class="section-head"><div><div class="eyebrow">APPLICATION CENTER</div><h2>Мои заявки</h2></div><button class="small-btn" id="new-app">＋ Подать</button></div>\n      <div id="my-applications" class="stack"></div>\n      <div class="divider"></div>\n      <div class="section-head compact"><div><div class="eyebrow">NEW REQUEST</div><h2>Новая заявка</h2></div></div>\n      <form id="application-form" class="panel form-panel">\n        <label>Направление<select id="position" required><option value="admin">Администратор</option><option value="media">Медиа-администратор</option><option value="leader">Лидер организации</option></select></label>\n        <label id="org-wrap" class="hidden">Организация<select id="org"></select></label>\n        <label>Текст заявления<textarea id="application-text" rows="7" maxlength="5000" placeholder="Заполните заявление по форме, указанной в правилах набора..." required></textarea></label>\n        <div class="form-foot"><small>До 5000 символов. Действует кулдаун 2 часа.</small><button class="primary" type="submit">Отправить заявку <span>↗</span></button></div>\n      </form>\n    </section>\n    <section id="page-organizations" class="page hidden">\n      <div class="section-head"><div><div class="eyebrow">FACTIONS</div><h2>Организации</h2></div></div>\n      <div id="organizations-list" class="stack"></div>\n    </section>\n    <section id="page-news" class="page hidden">\n      <div class="section-head"><div><div class="eyebrow">COMMUNITY</div><h2>Новости проекта</h2></div></div>\n      <div id="news-list" class="stack"></div>\n    </section>\n    <section id="page-profile" class="page hidden">\n      <div class="section-head"><div><div class="eyebrow">ACCOUNT</div><h2>Мой профиль</h2></div></div>\n      <div id="profile-card" class="panel profile-card"></div>\n    </section>\n    <section id="page-admin" class="page hidden">\n      <div class="section-head"><div><div class="eyebrow">CONTROL ROOM</div><h2>Управление</h2></div><span class="pill admin-pill">ADMIN</span></div>\n      <div id="admin-stats" class="stats-grid"></div>\n      <div class="section-head compact"><div><div class="eyebrow">RECRUITMENT CONTROL</div><h2>Управление набором</h2></div></div>\n      <div id="admin-toggles" class="stack"></div>\n      <div class="section-head compact"><div><div class="eyebrow">INBOX</div><h2>Заявки пользователей</h2></div></div>\n      <div class="filters"><select id="admin-filter"><option value="pending">Ожидают</option><option value="all">Все</option><option value="approved">Одобрены</option><option value="rejected">Отклонены</option></select></div>\n      <div id="admin-applications" class="stack"></div>\n    </section>\n    <footer>SAKURA MOBILE <span>•</span> COMMUNITY SYSTEM <span class="version">MINI APP 1.0</span></footer>\n  </main>\n  <script src="/app.js"></script>\n</body></html>\n'
-MINI_APP_CSS = ':root{color-scheme:dark;--bg:#100d18;--panel:#1a1525;--panel2:#211a30;--line:#332842;--text:#f7f1ff;--muted:#a99bb9;--pink:#efb4df;--pink2:#c78de7;--green:#76dfb1;--red:#ff8c9c;--gold:#e7c58c}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0%,#30203e 0,transparent 35%),radial-gradient(ellipse at 100% 30%,#251b3b 0,transparent 34%),var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}.ambient{position:fixed;width:220px;height:220px;border-radius:50%;filter:blur(100px);opacity:.12;pointer-events:none}.ambient-a{background:#e58ed0;top:15%;left:-150px}.ambient-b{background:#8c6ce5;right:-150px;top:55%}.shell{width:min(100%,760px);margin:auto;padding:calc(18px + env(safe-area-inset-top)) 17px calc(28px + env(safe-area-inset-bottom));position:relative}.topbar{display:flex;align-items:center;gap:11px;margin:2px 2px 20px}.brand-mark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#f1c0e5,#b18bdf);color:#281b35;font-size:25px;box-shadow:0 8px 30px #d89cda35}.brand b{letter-spacing:1.6px;font-size:14px}.brand b span{color:var(--pink)}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:2px;margin-top:2px}.online{margin-left:auto;color:#9eebc7;font-size:9px;letter-spacing:1.4px;border:1px solid #335c4c;padding:6px 9px;border-radius:30px}.online i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#79e0ad;margin-right:5px;box-shadow:0 0 10px #79e0ad}.panel{background:linear-gradient(145deg,#211a30ed,#191423f2);border:1px solid var(--line);border-radius:20px;box-shadow:0 12px 35px #0002}.welcome{padding:21px;display:flex;align-items:center;justify-content:space-between;margin-bottom:17px}.eyebrow{font-size:9px;letter-spacing:2px;color:var(--pink2);font-weight:800}.welcome h1{font-size:24px;line-height:1.2;margin:7px 0}.welcome h1 span{color:var(--pink)}.welcome p{color:var(--muted);font-size:12px;margin:0}.avatar{width:57px;height:57px;border-radius:18px;background:linear-gradient(145deg,#3b2b4d,#261e37);display:grid;place-items:center;font-size:29px;border:1px solid #574166}.tabs{display:flex;gap:5px;padding:5px;background:#171221;border:1px solid #2e243b;border-radius:15px;margin-bottom:24px;position:sticky;top:4px;z-index:5;backdrop-filter:blur(16px)}.tab{flex:1;min-width:0;border:0;background:transparent;color:#9c8eaa;border-radius:11px;padding:9px 3px 7px;font-size:19px;display:flex;flex-direction:column;align-items:center;gap:3px}.tab span{font-size:9px}.tab.active{background:#382844;color:#f4c8e7;box-shadow:inset 0 0 0 1px #694d75}.hidden{display:none!important}.page{animation:appear .18s ease}@keyframes appear{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}.section-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 13px}.section-head h2{font-size:20px;margin:3px 0 0}.section-head.compact{margin-top:24px}.pill{font-size:9px;letter-spacing:1px;border:1px solid #4a385b;color:#d9b8e9;padding:6px 9px;border-radius:20px}.quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.quick-card{text-align:left;color:var(--text);background:linear-gradient(145deg,#211a30,#191423);border:1px solid var(--line);border-radius:16px;padding:15px;min-height:119px;display:flex;flex-direction:column;align-items:flex-start;gap:5px}.quick-card b{font-size:13px;margin-top:4px}.quick-card small{font-size:10px;color:var(--muted)}.quick-icon{width:31px;height:31px;border-radius:10px;display:grid;place-items:center;font-size:17px}.pink{background:#55334f;color:#ffc9e8}.purple{background:#44345d;color:#d9c0ff}.blue{background:#2c405b;color:#b9d8ff}.gold{background:#51432f;color:#f4d6a1}.stack{display:flex;flex-direction:column;gap:9px}.item{background:linear-gradient(145deg,#211a30,#191423);border:1px solid var(--line);border-radius:15px;padding:14px}.item-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.item b{font-size:13px}.item p{color:var(--muted);font-size:11px;margin:7px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}.status{font-size:9px;border-radius:20px;padding:5px 8px;white-space:nowrap}.status.pending{color:#f3d19a;background:#5b452c}.status.approved{color:#9de8c3;background:#254b3b}.status.rejected{color:#ffabb5;background:#58313c}.hint{margin-top:13px;color:var(--muted);font-size:10px;padding:11px 13px;border-left:2px solid #b98bcf;background:#20182b;border-radius:0 10px 10px 0}.small-btn{background:#352440;border:1px solid #694a75;color:#f4c8e7;border-radius:10px;padding:8px 11px;font-size:11px}.divider{height:1px;background:var(--line);margin:23px 0}.form-panel{padding:16px;display:flex;flex-direction:column;gap:13px}label{font-size:11px;color:#c9bbd4;display:flex;flex-direction:column;gap:7px}input,select,textarea{width:100%;border:1px solid #40334f;border-radius:11px;background:#120f1b;color:var(--text);padding:12px;font:inherit;font-size:12px;outline:none}textarea{resize:vertical;min-height:130px}input:focus,select:focus,textarea:focus{border-color:#b78aca;box-shadow:0 0 0 3px #bd91d51c}.form-foot{display:flex;flex-direction:column;gap:10px}.form-foot small{color:var(--muted);font-size:9px}.primary{border:0;border-radius:12px;padding:13px;background:linear-gradient(100deg,#efb7dc,#c79ce9);color:#291b34;font-weight:800;font-size:12px}.primary span{float:right}.org-row{display:flex;align-items:center;gap:11px}.org-icon{width:38px;height:38px;border-radius:12px;background:#332440;display:grid;place-items:center;color:#e8b9e8;font-size:18px}.org-copy{flex:1}.org-copy small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.open-dot{width:8px;height:8px;border-radius:50%;background:#6c6473}.open-dot.on{background:#7ce1b0;box-shadow:0 0 10px #7ce1b0}.profile-card{padding:18px}.profile-row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:11px}.profile-row:last-child{border:0}.profile-row span{color:var(--muted)}.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#211a30;border:1px solid var(--line);border-radius:14px;padding:13px}.stat strong{font-size:21px;display:block}.stat small{color:var(--muted);font-size:9px}.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.switch{border:1px solid #4b3b59;background:#2c2338;color:#cbb9d6;border-radius:20px;padding:7px 10px;font-size:10px}.switch.on{background:#244637;border-color:#42765e;color:#a8f0ca}.filters{margin-bottom:10px}.admin-app{display:flex;flex-direction:column;gap:8px}.admin-actions{display:flex;gap:7px;margin-top:10px}.approve,.reject{flex:1;border:0;border-radius:9px;padding:9px;font-size:10px;font-weight:700}.approve{background:#28533f;color:#aaf0c9}.reject{background:#5b303c;color:#ffb6c0}.notice{padding:11px 13px;margin:-9px 0 15px;border-radius:11px;background:#2d2440;border:1px solid #59436d;color:#e9d8f4;font-size:11px}.notice.error{background:#44252f;border-color:#713b49;color:#ffc0c8}footer{text-align:center;color:#776b84;font-size:8px;letter-spacing:1.4px;padding:27px 0 5px}footer span{color:#c28fd3}.version{float:right;color:#5e5268}\n'
-MINI_APP_JS = '(() => {\n  const tg = window.Telegram?.WebApp;\n  tg?.ready(); tg?.expand();\n  const initData = tg?.initData || \'\';\n  const $ = (id) => document.getElementById(id);\n  let state = null;\n  const esc = (v=\'\') => String(v).replace(/[&<>"\']/g, c => ({\'&\':\'&amp;\',\'<\':\'&lt;\',\'>\':\'&gt;\',\'"\':\'&quot;\',"\'":\'&#39;\'}[c]));\n  const date = v => { if(!v) return \'—\'; const d=new Date(v); return Number.isNaN(d.getTime())?v:d.toLocaleString(\'ru-RU\',{dateStyle:\'short\',timeStyle:\'short\'}); };\n  function notice(msg,error=false){$(\'notice\').textContent=msg;$(\'notice\').classList.remove(\'hidden\',\'error\');if(error)$(\'notice\').classList.add(\'error\');window.scrollTo({top:0,behavior:\'smooth\'});setTimeout(()=>$(\'notice\').classList.add(\'hidden\'),5000)}\n  async function api(path,opts={}){const r=await fetch(path,{...opts,headers:{\'Content-Type\':\'application/json\',\'X-Telegram-Init-Data\':initData,...opts.headers}});let data={};try{data=await r.json()}catch{}if(!r.ok)throw new Error(data.error||\'Ошибка запроса\');return data}\n  function go(page){document.querySelectorAll(\'.page\').forEach(x=>x.classList.add(\'hidden\'));$(\'page-\'+page)?.classList.remove(\'hidden\');document.querySelectorAll(\'.tab\').forEach(x=>x.classList.toggle(\'active\',x.dataset.page===page));if(page===\'profile\')renderProfile();}\n  document.querySelectorAll(\'.tab\').forEach(b=>b.addEventListener(\'click\',()=>go(b.dataset.page)));\n  document.querySelectorAll(\'[data-go]\').forEach(b=>b.addEventListener(\'click\',()=>go(b.dataset.go)));\n  function status(s){return `<span class="status ${esc(s)}">${s===\'pending\'?\'На рассмотрении\':s===\'approved\'?\'Одобрена\':\'Отклонена\'}</span>`}\n  function render(){const u=state.user;$(\'user-name\').textContent=u.name.split(\' \')[0]||\'Игрок\';$(\'avatar\').textContent=u.is_admin?\'👑\':\'🌸\';$(\'admin-tab\').classList.toggle(\'hidden\',!u.is_admin);\n    $(\'open-positions\').innerHTML=[[\'admin\',\'Администратор\',state.open_positions.admin],[\'media\',\'Медиа-администратор\',state.open_positions.media]].map(([k,n,on])=>`<div class="item"><div class="org-row"><div class="org-icon">${k===\'admin\'?\'✦\':\'◉\'}</div><div class="org-copy"><b>${n}</b><small>${on?\'Приём заявок открыт\':\'Приём заявок закрыт\'}</small></div><i class="open-dot ${on?\'on\':\'\'}"></i></div></div>`).join(\'\')+state.organizations.map(o=>`<div class="item"><div class="org-row"><div class="org-icon">♧</div><div class="org-copy"><b>${esc(o.name)}</b><small>${o.open?\'Набор лидеров открыт\':\'Набор лидеров закрыт\'}</small></div><i class="open-dot ${o.open?\'on\':\'\'}"></i></div></div>`).join(\'\');\n    $(\'my-applications\').innerHTML=state.applications.length?state.applications.map(a=>`<div class="item"><div class="item-top"><b>${esc(a.label)}</b>${status(a.status)}</div><p>${esc(a.text)}</p><p>Подана: ${date(a.date)} · ID: ${esc(a.id)}</p></div>`).join(\'\'):\'<div class="item"><b>Заявок пока нет</b><p>Здесь появятся твои отправленные анкеты и решения администрации.</p></div>\';\n    $(\'org\').innerHTML=state.organizations.map(o=>`<option value="${esc(o.name)}" ${!o.open?\'disabled\':\'\'}>${esc(o.name)}${o.open?\'\':\' — набор закрыт\'}</option>`).join(\'\');\n    $(\'organizations-list\').innerHTML=state.organizations.map(o=>`<div class="item"><div class="org-row"><div class="org-icon">♧</div><div class="org-copy"><b>${esc(o.name)}</b><small>${o.open?\'Можно подать заявку на лидерство\':\'Набор временно закрыт\'}</small></div><i class="open-dot ${o.open?\'on\':\'\'}"></i></div></div>`).join(\'\');\n    $(\'news-list\').innerHTML=state.news.map(n=>`<div class="item"><div class="eyebrow">${esc(n.date||\'SAKURA NEWS\')}</div><b>${esc(n.title)}</b><p>${esc(n.text)}</p></div>`).join(\'\');\n    $(\'profile-card\').innerHTML=`<div class="org-row" style="padding-bottom:12px"><div class="avatar">${u.is_admin?\'👑\':\'🌸\'}</div><div><b>${esc(u.name)}</b><p style="margin:3px 0;color:var(--muted);font-size:10px">${u.is_admin?\'Администратор проекта\':\'Участник Sakura Mobile\'}</p></div></div><div class="profile-row"><span>Telegram ID</span><b>${u.id}</b></div><div class="profile-row"><span>Username</span><b>${u.username?\'@\'+esc(u.username):\'не указан\'}</b></div><div class="profile-row"><span>Мои заявки</span><b>${state.applications.length}</b></div>`;\n    if(u.is_admin)renderAdmin();\n  }\n  function renderAdmin(){const a=state.admin;$(\'admin-stats\').innerHTML=[[\'total\',\'Всего заявок\'],[\'pending\',\'Ожидают\'],[\'approved\',\'Одобрено\'],[\'rejected\',\'Отклонено\'],[\'users\',\'Пользователи\'],[\'bans\',\'Баны\']].map(([k,n])=>`<div class="stat"><strong>${a[k]??0}</strong><small>${n}</small></div>`).join(\'\');\n    $(\'admin-toggles\').innerHTML=[[\'admin\',\'Администратор\',state.open_positions.admin],[\'media\',\'Медиа-администратор\',state.open_positions.media],...state.organizations.map(o=>[\'leader\',o.name,o.open,o.name])].map(([kind,name,on,org])=>`<div class="item toggle-row"><div><b>${esc(name)}</b><p>${on?\'Набор открыт\':\'Набор закрыт\'}</p></div><button class="switch ${on?\'on\':\'\'}" data-toggle="${kind}" ${org?`data-org="${esc(org)}"`:\'\'}>${on?\'Открыт\':\'Закрыт\'} ↔</button></div>`).join(\'\');\n    document.querySelectorAll(\'[data-toggle]\').forEach(b=>b.addEventListener(\'click\',async()=>{try{await api(\'/api/admin/toggle\',{method:\'POST\',body:JSON.stringify({kind:b.dataset.toggle,org:b.dataset.org})});await refresh();notice(\'Настройки набора обновлены\')}catch(e){notice(e.message,true)}}));\n    const filter=$(\'admin-filter\').value;const list=a.applications.filter(x=>filter===\'all\'||x.status===filter).sort((x,y)=>(y.date||\'\').localeCompare(x.date||\'\'));\n    $(\'admin-applications\').innerHTML=list.length?list.map(x=>`<div class="item"><div class="item-top"><b>${esc(x.label)}</b>${status(x.status)}</div><p>${esc(x.full_name||\'Игрок\')} · ID ${x.user_id}${x.username?\' · @\'+esc(x.username):\'\'}</p><p>${date(x.date)}${x.org?\' · \'+esc(x.org):\'\'}</p><p>${esc(x.text)}</p>${x.status===\'pending\'?`<div class="admin-actions"><button class="approve" data-decision="approve" data-pos="${esc(x.position)}" data-id="${esc(x.id)}">✓ Одобрить</button><button class="reject" data-decision="reject" data-pos="${esc(x.position)}" data-id="${esc(x.id)}">✕ Отклонить</button></div>`:\'\'}</div>`).join(\'\'):\'<div class="item"><b>Заявок в этом разделе нет</b></div>\';\n    document.querySelectorAll(\'[data-decision]\').forEach(b=>b.addEventListener(\'click\',async()=>{const action=b.dataset.decision;const word=action===\'approve\'?\'одобрить\':\'отклонить\';if(!confirm(`Точно ${word} заявку?`))return;try{await api(\'/api/admin/decision\',{method:\'POST\',body:JSON.stringify({action,position:b.dataset.pos,id:b.dataset.id})});await refresh();notice(\'Решение сохранено, пользователь уведомлён\')}catch(e){notice(e.message,true)}}));\n  }\n  function renderProfile(){/* filled by render */}\n  $(\'position\').addEventListener(\'change\',()=>{$(\'org-wrap\').classList.toggle(\'hidden\',$(\'position\').value!==\'leader\')});\n  $(\'new-app\').addEventListener(\'click\',()=>{$(\'application-form\').scrollIntoView({behavior:\'smooth\',block:\'start\'})});\n  $(\'admin-filter\').addEventListener(\'change\',()=>state&&renderAdmin());\n  $(\'application-form\').addEventListener(\'submit\',async e=>{e.preventDefault();const position=$(\'position\').value;const payload={position,org:position===\'leader\'?$(\'org\').value:null,text:$(\'application-text\').value.trim()};try{await api(\'/api/applications\',{method:\'POST\',body:JSON.stringify(payload)});$(\'application-text\').value=\'\';await refresh();go(\'applications\');notice(\'Заявка отправлена! Она появилась в истории.\')}catch(err){notice(err.message,true)}});\n  async function refresh(){state=await api(\'/api/bootstrap\');render()}\n  async function init(){if(!initData){notice(\'Откройте Mini App через кнопку в Telegram, чтобы пройти проверку авторизации.\',true);return}try{await refresh()}catch(e){notice(e.message,true)}}\n  init();\n})();\n'
 
 GOS_ORGS = [
     "Правительство",
@@ -185,14 +175,15 @@ def is_banned(user_id: int) -> bool:
     return True
 
 
-def add_user(user_id: int, username: str | None, full_name: str):
+def add_user(user_id: int, username: str | None, full_name: str) -> bool:
+    """Возвращает True, если пользователь новый"""
     users = get_users()
     for u in users:
         if u["id"] == user_id:
             u["username"] = username
             u["full_name"] = full_name
             save_users(users)
-            return
+            return False
     users.append({
         "id": user_id,
         "username": username,
@@ -200,6 +191,22 @@ def add_user(user_id: int, username: str | None, full_name: str):
         "joined": datetime.now().isoformat()
     })
     save_users(users)
+    return True
+
+
+async def update_bot_profile():
+    """Обновляет описание бота с количеством пользователей"""
+    try:
+        count = len(get_users())
+        short = f"Пользователей: {count} | Подача заявлений Sakura Mobile"
+        full = (
+            f"Бот подачи заявлений на посты проекта Sakura Mobile.\n"
+            f"Всего пользователей: {count}"
+        )
+        await bot.set_my_short_description(short_description=short)
+        await bot.set_my_description(description=full)
+    except Exception as e:
+        logger.error(f"Не удалось обновить описание бота: {e}")
 
 
 # ==================== СОСТОЯНИЯ ====================
@@ -215,10 +222,7 @@ class AdminStates(StatesGroup):
 
 # ==================== КЛАВИАТУРЫ ====================
 def get_main_keyboard(is_admin: bool = False) -> InlineKeyboardMarkup:
-    buttons = []
-    if MINI_APP_URL:
-        buttons.append([InlineKeyboardButton(text="🌸 Открыть Sakura Mini App", web_app=WebAppInfo(url=MINI_APP_URL))])
-    buttons.extend([
+    buttons = [
         [
             InlineKeyboardButton(text="👑 Лидер", callback_data="apply_leader"),
             InlineKeyboardButton(text="🛡 Администратор", callback_data="apply_admin"),
@@ -227,7 +231,7 @@ def get_main_keyboard(is_admin: bool = False) -> InlineKeyboardMarkup:
             InlineKeyboardButton(text="📸 Медиа-админ", callback_data="apply_media"),
             InlineKeyboardButton(text="📊 Статус заявок", callback_data="view_open_status"),
         ],
-    ])
+    ]
     if is_admin:
         buttons.append([InlineKeyboardButton(text="⚙️ Панель управления", callback_data="admin_panel")])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
@@ -533,7 +537,9 @@ async def cmd_start(message: Message, state: FSMContext):
     if is_banned(user.id):
         await message.answer("<b>Вы заблокированы в этом боте.</b>")
         return
-    add_user(user.id, user.username, user.full_name or "Без имени")
+    is_new = add_user(user.id, user.username, user.full_name or "Без имени")
+    if is_new:
+        await update_bot_profile()
     full_name = user.full_name or user.username or "Игрок"
     is_admin = user.id == ADMIN_ID
     await message.answer(get_start_text(full_name), reply_markup=get_main_keyboard(is_admin))
@@ -1124,226 +1130,207 @@ async def unban_username_received(message: Message, state: FSMContext):
         pass
 
 
-# ==================== TELEGRAM MINI APP ====================
-def validate_webapp_init_data(init_data: str) -> dict:
-    """Проверяет подпись Telegram WebApp initData и возвращает проверенные поля."""
-    if not init_data or not BOT_TOKEN:
-        raise ValueError("Отсутствуют данные авторизации Telegram")
-    pairs = dict(parse_qsl(init_data, keep_blank_values=True))
-    received_hash = pairs.pop("hash", None)
-    if not received_hash:
-        raise ValueError("Нет подписи Telegram")
-    data_check_string = "\n".join(f"{k}={v}" for k, v in sorted(pairs.items()))
-    secret_key = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
-    calculated = hmac.new(secret_key, data_check_string.encode(), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(calculated, received_hash):
-        raise ValueError("Неверная подпись Telegram")
-    auth_date = int(pairs.get("auth_date", "0"))
-    age = int(time.time()) - auth_date
-    if not auth_date or age > 86400 or age < -60:
-        raise ValueError("Срок авторизации истёк. Закройте и снова откройте Mini App")
-    user_data = json.loads(pairs.get("user", "{}"))
-    if not user_data.get("id"):
-        raise ValueError("Не удалось определить пользователя Telegram")
-    return user_data
+
+# ==================== MINI APP (Web) ====================
+STATIC_DIR = Path(__file__).parent / "static" / "miniapp"
+WEB_PORT = int(os.getenv("PORT", os.getenv("WEB_PORT", "3000")))
+WEBAPP_URL = os.getenv("WEBAPP_URL", "").rstrip("/")
 
 
-def webapp_user(request):
+def validate_init_data(init_data: str) -> dict | None:
+    """Проверка Telegram WebApp initData. Возвращает user dict или None."""
+    if not init_data:
+        return None
+    try:
+        parsed = dict(parse_qsl(init_data, keep_blank_values=True))
+        received_hash = parsed.pop("hash", None)
+        if not received_hash:
+            return None
+        data_check = "\n".join(f"{k}={v}" for k, v in sorted(parsed.items()))
+        secret_key = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
+        calculated = hmac.new(secret_key, data_check.encode(), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(calculated, received_hash):
+            return None
+        import json as _json
+        user = _json.loads(parsed.get("user", "{}"))
+        return user
+    except Exception as e:
+        logger.error(f"initData validate error: {e}")
+        return None
+
+
+async def api_status(request: web.Request):
+    settings = get_settings()
+    return web.json_response({
+        "admin": bool(settings.get("admin")),
+        "media": bool(settings.get("media")),
+        "leader": settings.get("leader", {}),
+    })
+
+
+async def api_apply(request: web.Request):
     init_data = request.headers.get("X-Telegram-Init-Data", "")
-    return validate_webapp_init_data(init_data)
+    user = validate_init_data(init_data)
+    if not user or not user.get("id"):
+        return web.json_response({"ok": False, "error": "Не удалось подтвердить Telegram-аккаунт. Открой Mini App из бота."}, status=401)
 
+    user_id = int(user["id"])
+    username = user.get("username")
+    full_name = (user.get("first_name") or "") + (" " + user["last_name"] if user.get("last_name") else "")
+    full_name = full_name.strip() or "Без имени"
 
-@web.middleware
-async def miniapp_auth_middleware(request, handler):
-    if request.path.startswith("/api/"):
-        try:
-            request["tg_user"] = webapp_user(request)
-        except Exception as exc:
-            return web.json_response({"error": str(exc)}, status=401)
-        uid = int(request["tg_user"]["id"])
-        if is_banned(uid):
-            return web.json_response({"error": "Доступ к боту заблокирован"}, status=403)
-    return await handler(request)
+    if is_banned(user_id):
+        return web.json_response({"ok": False, "error": "Вы заблокированы в боте."}, status=403)
 
+    try:
+        body = await request.json()
+    except Exception:
+        return web.json_response({"ok": False, "error": "Неверный запрос"}, status=400)
 
-def _position_label(position, org=None):
-    if position == "leader" and org:
-        return f"Лидер — {org}"
-    return {"admin": "Администратор", "media": "Медиа-администратор", "leader": "Лидер"}.get(position, position)
+    position = body.get("position")
+    org = body.get("org")
+    app_text = (body.get("text") or "").strip()
 
+    if position not in ("admin", "media", "leader") or not app_text:
+        return web.json_response({"ok": False, "error": "Некорректные данные"}, status=400)
+    if position == "leader" and not org:
+        return web.json_response({"ok": False, "error": "Не выбрана организация"}, status=400)
 
-async def miniapp_index(request):
-    return web.Response(text=MINI_APP_HTML, content_type="text/html", charset="utf-8")
-
-
-async def miniapp_asset(request):
-    name = request.match_info.get("name", "")
-    # Frontend assets are embedded in bot.py; no external files are read.
-    assets = {
-        "app.js": (MINI_APP_JS, "application/javascript"),
-        "style.css": (MINI_APP_CSS, "text/css"),
-    }
-    if name not in assets:
-        raise web.HTTPNotFound()
-    content, content_type = assets[name]
-    return web.Response(text=content, content_type=content_type, charset="utf-8")
-
-
-async def miniapp_bootstrap(request):
-    tg = request["tg_user"]
-    uid = int(tg["id"])
-    add_user(uid, tg.get("username"), tg.get("first_name", "Игрок") + (" " + tg.get("last_name", "") if tg.get("last_name") else ""))
-    apps_data = get_applications()
-    mine = []
-    for position, items in apps_data.items():
-        for app in items:
-            if int(app.get("user_id", 0)) == uid:
-                mine.append({"id": app.get("id"), "position": position, "label": _position_label(position, app.get("org")), "org": app.get("org"), "text": app.get("text", ""), "date": app.get("date"), "status": app.get("status", "pending")})
-    mine.sort(key=lambda a: a.get("date") or "", reverse=True)
     settings = get_settings()
-    orgs = [{"name": org, "open": bool(settings.get("leader", {}).get(org, False))} for org in ALL_LEADER_ORGS]
-    result = {
-        "user": {"id": uid, "username": tg.get("username"), "name": (tg.get("first_name", "") + " " + tg.get("last_name", "")).strip() or "Игрок", "is_admin": uid == ADMIN_ID},
-        "applications": mine,
-        "open_positions": {"admin": bool(settings.get("admin")), "media": bool(settings.get("media")), "leader": orgs},
-        "organizations": orgs,
-        "news": [{"title": "Добро пожаловать в Sakura Mobile", "text": "Следите за объявлениями проекта. Новые новости будут публиковаться здесь.", "date": datetime.now().date().isoformat()}],
-    }
-    if uid == ADMIN_ID:
-        all_apps = [(pos, a) for pos, items in apps_data.items() for a in items]
-        result["admin"] = {
-            "total": len(all_apps),
-            "pending": sum(1 for _, a in all_apps if a.get("status") == "pending"),
-            "approved": sum(1 for _, a in all_apps if a.get("status") == "approved"),
-            "rejected": sum(1 for _, a in all_apps if a.get("status") == "rejected"),
-            "users": len(get_users()),
-            "bans": len(get_bans()),
-            "applications": [{"id": a.get("id"), "user_id": a.get("user_id"), "full_name": a.get("full_name"), "username": a.get("username"), "position": pos, "label": _position_label(pos, a.get("org")), "org": a.get("org"), "text": a.get("text", ""), "date": a.get("date"), "status": a.get("status", "pending")} for pos, a in all_apps],
-        }
-    return web.json_response(result)
+    if position == "admin" and not settings.get("admin"):
+        return web.json_response({"ok": False, "error": "Заявки на Администратора закрыты"})
+    if position == "media" and not settings.get("media"):
+        return web.json_response({"ok": False, "error": "Заявки на Медиа-админа закрыты"})
+    if position == "leader":
+        if not settings.get("leader", {}).get(org):
+            return web.json_response({"ok": False, "error": f"Заявки на {org} закрыты"})
 
-
-async def miniapp_submit_application(request):
-    tg = request["tg_user"]
-    uid = int(tg["id"])
-    payload = await request.json()
-    position = str(payload.get("position", ""))
-    org = payload.get("org")
-    text_value = str(payload.get("text", "")).strip()
-    if position not in {"admin", "media", "leader"}:
-        return web.json_response({"error": "Неизвестная должность"}, status=400)
-    if not text_value or len(text_value) > 5000:
-        return web.json_response({"error": "Заполните заявление (до 5000 символов)"}, status=400)
-    settings = get_settings()
-    if position == "admin" and not settings.get("admin", True):
-        return web.json_response({"error": "Набор на администратора закрыт"}, status=400)
-    if position == "media" and not settings.get("media", False):
-        return web.json_response({"error": "Набор на медиа-администратора закрыт"}, status=400)
-    if position == "leader" and (org not in ALL_LEADER_ORGS or not settings.get("leader", {}).get(org, False)):
-        return web.json_response({"error": "Набор в выбранную организацию закрыт"}, status=400)
-    can_apply, remaining = check_cooldown(uid, position, org)
+    can_apply, remaining_sec = check_cooldown(user_id, position, org)
     if not can_apply:
-        return web.json_response({"error": f"Повторная подача будет доступна через {remaining // 3600} ч. {(remaining % 3600) // 60} мин."}, status=429)
+        hours = remaining_sec // 3600
+        minutes = (remaining_sec % 3600) // 60
+        time_str = f"{hours} ч. {minutes} мин." if hours else f"{minutes} мин."
+        return web.json_response({"ok": False, "error": f"Повторная подача через {time_str}"})
+
+    add_user(user_id, username, full_name)
+
     apps = get_applications()
-    app_id = f"{uid}_{int(datetime.now().timestamp())}"
-    username = tg.get("username")
-    full_name = (tg.get("first_name", "") + " " + tg.get("last_name", "")).strip() or "Игрок"
-    app = {"id": app_id, "user_id": uid, "username": username, "full_name": full_name, "text": text_value, "date": datetime.now().isoformat(), "status": "pending", "org": org}
-    apps.setdefault(position, []).append(app)
+    app_id = f"{user_id}_{int(datetime.now().timestamp())}"
+    application = {
+        "id": app_id,
+        "user_id": user_id,
+        "username": username,
+        "full_name": full_name,
+        "text": app_text,
+        "date": datetime.now().isoformat(),
+        "status": "pending",
+        "org": org,
+        "source": "miniapp",
+    }
+    if position not in apps:
+        apps[position] = []
+    apps[position].append(application)
     save_applications(apps)
-    set_cooldown(uid, position, org)
-    notify = (f"<b>📩 Новая заявка на {_position_label(position, org)}</b>\n\n<b>От:</b> {full_name} (@{username or 'нет юзера'})\n<b>ID:</b> <code>{uid}</code>\n\n<b>Заявление:</b>\n{ text_value }")
-    try:
-        await bot.send_message(ADMIN_ID, notify, reply_markup=get_app_action_keyboard(app_id, position, uid, username, org))
-    except Exception as exc:
-        logger.error("Не удалось уведомить админа о Mini App заявке: %s", exc)
-    return web.json_response({"ok": True, "id": app_id})
+    set_cooldown(user_id, position, org)
 
-
-async def miniapp_admin_decision(request):
-    tg = request["tg_user"]
-    if int(tg["id"]) != ADMIN_ID:
-        return web.json_response({"error": "Нет доступа"}, status=403)
-    payload = await request.json()
-    action, position, app_id = payload.get("action"), payload.get("position"), payload.get("id")
-    if action not in {"approve", "reject"} or position not in {"admin", "media", "leader"}:
-        return web.json_response({"error": "Некорректное действие"}, status=400)
-    apps = get_applications()
-    app = next((a for a in apps.get(position, []) if a.get("id") == app_id), None)
-    if not app or app.get("status") != "pending":
-        return web.json_response({"error": "Заявка не найдена или уже обработана"}, status=404)
-    app["status"] = "approved" if action == "approve" else "rejected"
-    app["decision_date"] = datetime.now().isoformat()
-    save_applications(apps)
-    label = _position_label(position, app.get("org"))
-    message = (f"<b>Привет!</b>\n\n<b>Ты прошёл отбор на пост {label}.</b>\nОжидай дальнейшей связи от старшей администрации." if action == "approve" else f"<b>Привет!</b>\n\n<b>Твоя заявка на {label} отклонена.</b>")
-    try:
-        await bot.send_message(int(app["user_id"]), message)
-    except Exception as exc:
-        logger.warning("Не удалось уведомить пользователя о решении: %s", exc)
-    return web.json_response({"ok": True, "status": app["status"]})
-
-
-async def miniapp_admin_toggle(request):
-    tg = request["tg_user"]
-    if int(tg["id"]) != ADMIN_ID:
-        return web.json_response({"error": "Нет доступа"}, status=403)
-    payload = await request.json()
-    kind, org = payload.get("kind"), payload.get("org")
-    settings = get_settings()
-    if kind == "admin":
-        settings["admin"] = not bool(settings.get("admin", True))
-        opened = settings["admin"]
-        label = "Администратора"
-    elif kind == "media":
-        settings["media"] = not bool(settings.get("media", False))
-        opened = settings["media"]
-        label = "Медиа-администратора"
-    elif kind == "leader" and org in ALL_LEADER_ORGS:
-        settings.setdefault("leader", {})[org] = not bool(settings.get("leader", {}).get(org, False))
-        opened = settings["leader"][org]
-        label = f"Лидера ({org})"
+    if position == "leader" and org:
+        pos_name = f"Лидера ({org})"
     else:
-        return web.json_response({"error": "Неизвестный тип набора"}, status=400)
-    save_settings(settings)
-    if opened:
-        await broadcast_open(label)
-    return web.json_response({"ok": True, "open": opened})
+        pos_name = {"admin": "Администратора", "media": "Медиа-админа"}.get(position, position)
+
+    username_str = f"@{username}" if username else "нет юзера"
+    notify = (
+        f"<b>📩 Новая заявка на {pos_name}</b> <i>(Mini App)</i>\n\n"
+        f"<b>От:</b> {full_name} ({username_str})\n"
+        f"<b>ID:</b> <code>{user_id}</code>\n\n"
+        f"<b>Заявление:</b>\n"
+        f"<b>{app_text}</b>"
+    )
+    try:
+        await bot.send_message(
+            ADMIN_ID, notify,
+            reply_markup=get_app_action_keyboard(app_id, position, user_id, username, org)
+        )
+    except Exception as e:
+        logger.error(f"Notify admin from miniapp failed: {e}")
+
+    try:
+        await bot.send_message(user_id, SUCCESS_TEXT)
+    except Exception:
+        pass
+
+    return web.json_response({"ok": True})
 
 
-def create_miniapp_server():
-    app = web.Application(middlewares=[miniapp_auth_middleware])
-    app.router.add_get("/", miniapp_index)
-    app.router.add_get("/{name}", miniapp_asset)
-    app.router.add_get("/api/bootstrap", miniapp_bootstrap)
-    app.router.add_post("/api/applications", miniapp_submit_application)
-    app.router.add_post("/api/admin/decision", miniapp_admin_decision)
-    app.router.add_post("/api/admin/toggle", miniapp_admin_toggle)
+async def index_handler(request: web.Request):
+    index = STATIC_DIR / "index.html"
+    if not index.exists():
+        return web.Response(text="Mini App not found", status=404)
+    return web.FileResponse(index)
+
+
+def create_web_app() -> web.Application:
+    app = web.Application()
+    app.router.add_get("/", index_handler)
+    app.router.add_get("/miniapp", index_handler)
+    app.router.add_get("/miniapp/", index_handler)
+    app.router.add_get("/api/status", api_status)
+    app.router.add_post("/api/apply", api_apply)
+    if STATIC_DIR.exists():
+        app.router.add_static("/static/", path=STATIC_DIR, name="static")
     return app
+
 
 
 async def main():
     logger.info("Бот Sakura Mobile запускается...")
-    # Кнопка меню (три полоски) рядом с полем ввода
     await bot.set_my_commands([
         BotCommand(command="start", description="Главное меню / Начать"),
         BotCommand(command="panel", description="Панель управления (только админ)"),
         BotCommand(command="cancel", description="Отменить текущее действие"),
     ])
-    runner = None
-    if MINI_APP_URL:
-        runner = web.AppRunner(create_miniapp_server())
-        await runner.setup()
-        site = web.TCPSite(runner, WEBAPP_HOST, WEBAPP_PORT)
-        await site.start()
-        logger.info("Sakura Mini App API запущен на %s:%s", WEBAPP_HOST, WEBAPP_PORT)
+    await update_bot_profile()
+
+    # Mini App URL
+    webapp_url = WEBAPP_URL
+    if not webapp_url:
+        # Bothost / общий случай — можно задать WEBAPP_URL в переменных окружения
+        host = os.getenv("BOTHHOST_DOMAIN") or os.getenv("WEB_HOST")
+        if host:
+            if not host.startswith("http"):
+                host = "https://" + host
+            webapp_url = host.rstrip("/")
+
+    if webapp_url:
+        try:
+            from aiogram.types import MenuButtonWebApp, WebAppInfo
+            await bot.set_chat_menu_button(
+                menu_button=MenuButtonWebApp(
+                    text="Sakura App",
+                    web_app=WebAppInfo(url=webapp_url if webapp_url.endswith("/") else webapp_url + "/")
+                )
+            )
+            logger.info(f"Mini App menu button set: {webapp_url}")
+        except Exception as e:
+            logger.error(f"Не удалось установить кнопку Mini App: {e}")
     else:
-        logger.warning("MINI_APP_URL не задан: кнопка Mini App не будет показана")
+        logger.warning(
+            "WEBAPP_URL не задан — кнопка Mini App не установлена. "
+            "Добавь переменную WEBAPP_URL=https://твой-домен.bothost.tech"
+        )
+
+    # Запуск веб-сервера Mini App + polling бота
+    web_app = create_web_app()
+    runner = web.AppRunner(web_app)
+    await runner.setup()
+    site = web.TCPSite(runner, "0.0.0.0", WEB_PORT)
+    await site.start()
+    logger.info(f"Mini App web server on port {WEB_PORT}")
+
     try:
         await dp.start_polling(bot)
     finally:
-        if runner:
-            await runner.cleanup()
+        await runner.cleanup()
 
 
 if __name__ == "__main__":
