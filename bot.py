@@ -1292,31 +1292,37 @@ async def main():
     await update_bot_profile()
 
     # Mini App URL
+    # URL Mini App: WEBAPP_URL или DOMAIN (Bothost) или BOTHHOST_DOMAIN
     webapp_url = WEBAPP_URL
     if not webapp_url:
-        # Bothost / общий случай — можно задать WEBAPP_URL в переменных окружения
-        host = os.getenv("BOTHHOST_DOMAIN") or os.getenv("WEB_HOST")
+        host = (
+            os.getenv("DOMAIN")
+            or os.getenv("BOTHHOST_DOMAIN")
+            or os.getenv("WEB_HOST")
+            or ""
+        ).strip()
         if host:
             if not host.startswith("http"):
                 host = "https://" + host
             webapp_url = host.rstrip("/")
 
     if webapp_url:
+        # Bothost отдаёт корень домена на PORT — Mini App на /
+        menu_url = webapp_url if webapp_url.endswith("/") else webapp_url + "/"
         try:
             from aiogram.types import MenuButtonWebApp, WebAppInfo
             await bot.set_chat_menu_button(
                 menu_button=MenuButtonWebApp(
                     text="Sakura App",
-                    web_app=WebAppInfo(url=webapp_url if webapp_url.endswith("/") else webapp_url + "/")
+                    web_app=WebAppInfo(url=menu_url)
                 )
             )
-            logger.info(f"Mini App menu button set: {webapp_url}")
+            logger.info(f"Mini App menu button set: {menu_url}")
         except Exception as e:
             logger.error(f"Не удалось установить кнопку Mini App: {e}")
     else:
         logger.warning(
-            "WEBAPP_URL не задан — кнопка Mini App не установлена. "
-            "Добавь переменную WEBAPP_URL=https://твой-домен.bothost.tech"
+            "DOMAIN/WEBAPP_URL не задан — кнопка Mini App не установлена."
         )
 
     # Запуск веб-сервера Mini App + polling бота
